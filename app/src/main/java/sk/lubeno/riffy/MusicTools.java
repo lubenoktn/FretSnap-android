@@ -311,7 +311,9 @@ final class MusicTools {
         final Runnable tick = this::poll;
         final SoloBoard board=new SoloBoard(a,grid,tuning);
         final TextView[] tabs=new TextView[3], rates=new TextView[3];
-        TextView heading, status, replay, action;
+        TextView heading, status, replay, action, whole;
+        boolean continuous;
+        int mistakes, onTime, intervals;
         int mode, streak;
         boolean playing, auto=true;
         int pos, speed = 75, shown = -1;
@@ -387,7 +389,8 @@ final class MusicTools {
                 rates[i]=button(speeds,value+" %",value==speed,() -> {
                     speed=value;
                     streak=0;
-                    runMode();
+                    if (playing && band.lessonSequence!=null) play(true,true);
+                    else runMode();
                 });
             }
             LinearLayout transport=row(body);
@@ -399,9 +402,16 @@ final class MusicTools {
             TextView next=button(transport,"❯",false,() -> move(1));
             accent(next,false);
             next.setContentDescription(tr("Ďalej","Next"));
-            action=button(row(body),"",false,() -> {
+            LinearLayout choices=row(body);
+            whole=button(choices,tr("▶ Prehrať celé sólo","▶ Play full solo"),true,() -> play(true,true));
+            action=button(choices,"",false,() -> {
                 if (!ready) return;
-                if (mode==0) listen();
+                if (mode==0) {
+                    pos=0;
+                    mistakes=onTime=intervals=0;
+                    continuous=true;
+                    listen(-1);
+                }
                 else if (mode==2) play(true,true);
                 else { auto=!auto; streak=0; refresh(); }
             });
@@ -440,14 +450,18 @@ final class MusicTools {
 
         void refresh() {
             accent(replay,true);
-            accent(action,false);
+            accent(action,continuous && !playing);
+            whole.setVisibility(mode==0 ? View.VISIBLE : View.GONE);
+            accent(whole,true);
+            whole.setEnabled(ready);
+            action.setEnabled(ready);
             for (int i=0;i<3;i++) {
                 accent(tabs[i],mode==i);
                 accent(rates[i],speed==50+i*25);
             }
             replay.setText(playing ? tr("■  Zastaviť","■  Stop") : mode==2 ? tr("▶  Hrám ja","▶  My turn")
                     : mode==1 ? tr("▶  Trénovať","▶  Practice") : tr("↻  Zopakovať","↻  Replay"));
-            action.setText(mode==0 ? tr("Zahrať bez ukážky","Try without demo") :
+            action.setText(mode==0 ? tr("Hrám ja od začiatku","I play from start") :
                     mode==2 ? tr("Celé sólo s gitarou","Full solo with lead") :
                     tr("Automatické tempo · ","Auto tempo · ")+(auto ? tr("zapnuté","on") : tr("vypnuté","off")));
         }
@@ -491,22 +505,25 @@ final class MusicTools {
         void play(boolean full, boolean lead) {
             if (!ready) return;
             stop();
+            continuous=false;
             playing=true;
             refresh();
             applyMix(band);
             band.levels[6]=lead ? 1 : 0;
+            boolean preview=full && mode==0;
+            band.lessonSequence=preview ? bars.stream().mapToInt(Integer::intValue).toArray() : null;
             band.lessonBar=full ? -1 : bars.get(pos);
             band.practiceClick=mode==1;
-            band.stopAfterBars=full ? band.lead.bars.length : 1;
+            band.stopAfterBars=preview ? bars.size() : full ? band.lead.bars.length : 1;
             board.practice=null;
             board.correct=0;
             board.wrong=-1;
             DRUMS.bpm=tempo();
             DRUMS.backing=band;
-            DRUMS.start(a,a.output(),Drums.DRUMS,full || mode==1);
+            DRUMS.start(a,a.output(),Drums.DRUMS,mode!=0);
             deadline=SystemClock.elapsedRealtime()+5000;
-            status.setText(full || mode==1 ? tr("Odpočet…","Count in…") : tr("Počúvaj…","Listen…"));
-            draw(full ? 0 : band.lessonBar,-1);
+            status.setText(mode!=0 ? tr("Odpočet…","Count in…") : tr("Počúvaj…","Listen…"));
+            draw(band.scoreBar(0),-1);
             if (mode==1) {
                 Lead.Phrase line=board.line;
                 double[] times=new double[line.notes.length];
@@ -543,14 +560,16 @@ final class MusicTools {
                 }
             } else if (beat>=beats*band.stopAfterBars) {
                 if (mode==1) result();
-                else if (band.lessonBar>=0) listen();
+                else if (band.lessonBar>=0) listen(-1);
                 else {
                     stop();
-                    status.setText(tr("Hotovo! Skús vyššie tempo.","Done! Try a faster tempo."));
+                    status.setText(band.lessonSequence!=null ? tr("Celé sólo prehrané","Full solo finished")
+                            : tr("Hotovo! Skús vyššie tempo.","Done! Try a faster tempo."));
                 }
                 return;
             } else if (beat>=0) {
-                int bar=band.lessonBar>=0 ? band.lessonBar : (int)(beat/beats);
+                int bar=band.scoreBar((int)(beat/beats));
+                if (band.lessonSequence!=null) pos=(int)(beat/beats);
                 Lead.Phrase phrase=band.lead.at(bar);
                 int active=-1;
                 if (phrase!=null) for (int i=0;i<phrase.notes.length;i++)
@@ -589,7 +608,7 @@ final class MusicTools {
                     +(p.art[i]==1 ? (fret-2)+" ↗ " : "")+fret;
         }
 
-        void listen() {
+        void listen(int previousPitch) {
             if (!ready) return;
             stop();
             int bar=bars.get(pos);
@@ -597,7 +616,7 @@ final class MusicTools {
             long[] offsets=new long[phrase.notes.length];
             for (int i=1;i<offsets.length;i++)
                 offsets[i]=Math.round((time(phrase,i)-time(phrase,0))*60000/tempo());
-            SoloAttempt attempt=new SoloAttempt(phrase.notes,offsets);
+            SoloAttempt attempt=new SoloAttempt(phrase.notes,offsets,previousPitch);
             guide(attempt,-1);
             input(attempt);
         }
@@ -629,6 +648,21 @@ final class MusicTools {
             if (attempt.done()) {
                 a.engine.tuner=null;
                 board.level=0;
+                if (continuous) {
+                    mistakes+=attempt.missed;
+                    onTime+=attempt.timed;
+                    intervals+=attempt.index-1;
+                    if (pos+1<bars.size()) {
+                        pos++;
+                        listen(heard);
+                        return;
+                    }
+                    continuous=false;
+                    refresh();
+                    status.setText(tr("Celé sólo · chyby ","Full solo · mistakes ")+mistakes+
+                            tr("  ·  V rytme ","  ·  On time ")+onTime+"/"+intervals);
+                    return;
+                }
                 status.setText(tr("Chyby ","Mistakes ")+attempt.missed+tr("  ·  V rytme ","  ·  On time ")
                         +attempt.timed+"/"+(attempt.index-1)+"\n"
                         +(pos==bars.size()-1 ? tr("Skús koncert!","Try concert mode!") : tr("Zopakuj alebo prejdi ďalej.","Replay or continue.")));
@@ -636,7 +670,7 @@ final class MusicTools {
             }
             if (heard>=0 && (attempt.index==0 || heard!=attempt.notes[attempt.index-1])) board.wrong=attempt.index;
             board.cursor=board.position(attempt.index);
-            status.setText((board.wrong>=0 ? Tunings.note(heard)+" → " : tr("Zahraj ","Play "))+prompt(board.line,attempt.index));
+            status.setText((board.wrong>=0 ? Tunings.note(heard)+" → " : (continuous ? tr("Počúvam · ","Listening · ") : tr("Zahraj ","Play ")))+prompt(board.line,attempt.index));
         }
     }
 

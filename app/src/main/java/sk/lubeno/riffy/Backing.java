@@ -20,6 +20,12 @@ final class Backing {
     Lead lead;
     boolean practiceClick;
     int lessonBar = -1;
+    int[] lessonSequence;
+
+    int scoreBar(int elapsedBar) {
+        if (lessonSequence != null) return lessonSequence[elapsedBar];
+        return lessonBar >= 0 ? lessonBar : elapsedBar;
+    }
     int stopAfterBars = Integer.MAX_VALUE;
     volatile float[] feel = {0.65f, 0.6f, 0.7f, 0f};
 

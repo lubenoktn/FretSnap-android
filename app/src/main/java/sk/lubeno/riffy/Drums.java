@@ -290,12 +290,12 @@ final class Drums {
             if (bar >= 0 && silentFromStart) return;
             Backing bk = backing;
             if (bk != null && bar >= bk.stopAfterBars) return;
-            if (bk != null && bk.lessonBar >= 0 && bar >= 0) {
+            if (bk != null && (bk.lessonBar >= 0 || bk.lessonSequence != null) && bar >= 0) {
                 if (bk.practiceClick) {
                     if (step % p == 0) play(step == 0 ? CLICK_HI : CLICK_LO, .65f);
                     return;
                 }
-                bk.lead.play(this, bk.lessonBar, step, steps);
+                bk.lead.play(this, bk.scoreBar((int)bar), step, steps);
                 return;
             }
             if (mode == OFF || mode == CLICK) {
@@ -453,7 +453,7 @@ final class Drums {
                 if (currentLead != null) {
                     float wet = space.mix(solo, currentLead.opt);
                     if (levels.length > 6 && levels[6] > 0 && beat < band.stopAfterBars * (double)barBeats
-                            && (currentLead.mode != Lead.TRADE || (long)(beat/barBeats)%4 < 2)) m += wet;
+                            && (band.lessonSequence != null || currentLead.mode != Lead.TRADE || (long)(beat/barBeats)%4 < 2)) m += wet;
                 }
                 out[i] += m * g;
             }

@@ -52,4 +52,36 @@ public class SoloAttemptTest {
         assertTrue(energy > 1);
         for (int i = bar * 2; i < data.length; i++) assertEquals(0, data[i], 0);
     }
+    @Test public void sustainedNoteDoesNotAdvanceNextBar() {
+        SoloAttempt next=new SoloAttempt(new int[]{64},new long[]{0},64);
+        for (int i=0;i<4;i++) next.accept(64,i*40);
+        assertFalse(next.done());
+        next.accept(-1,180);
+        next.accept(-1,220);
+        next.accept(64,260);
+        next.accept(64,300);
+        assertTrue(next.done());
+    }
+
+    @Test public void fullPreviewSkipsTradeGapsAndStopsAfterLastPhrase() {
+        Backing band=new Backing(9,Backing.PRESET_CHORDS[4],1,true,true);
+        band.lead=new Lead(band,0,3,Lead.TRADE);
+        band.lead.prepare();
+        band.levels=new float[]{0,0,0,0,0,0,1};
+        band.lessonSequence=new int[]{0,1,4,5};
+        band.stopAfterBars=band.lessonSequence.length;
+        Drums.Sequencer s=new Drums.Sequencer(DrumsTest.kit());
+        s.backing=band;
+        s.bpm=120;
+        s.seek(0);
+        int n=Drums.RATE/2*s.beatsPerBar();
+        for (int i=0;i<6;i++) {
+            float[] data=new float[n];
+            s.mix(data,n,1);
+            double energy=0;
+            for (float v:data) energy+=Math.abs(v);
+            if (i<4) assertTrue(energy>1);
+            if (i==5) assertEquals(0,energy,0);
+        }
+    }
 }

@@ -13,6 +13,11 @@ final class SoloAttempt {
         this.offsets = offsets;
     }
 
+    SoloAttempt(int[] notes, long[] offsets, int previousPitch) {
+        this(notes, offsets);
+        held = previousPitch;
+    }
+
     boolean done() { return index == notes.length; }
 
     boolean accept(int midi, long now) {
