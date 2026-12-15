@@ -429,10 +429,18 @@
         <item>purple</item>
         <item>pink</item>
         <item>from wallpaper</item>
+        <item>red</item>
     </string-array>
     <string-array name="languages">
         <item>Follow the phone</item>
         <item>Slovenčina</item>
         <item>English</item>
     </string-array>
+    <string name="ds_capture">Record</string>
+    <string name="ds_library">Library</string>
+    <string name="ds_studio">Studio</string>
+    <string name="ds_practice">Practice</string>
+    <string name="ds_mute">Mute track</string>
+    <string name="ds_solo">Solo track</string>
+    <string name="ds_track">Track</string>
 </resources>

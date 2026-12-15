@@ -439,10 +439,18 @@
         <item>fialová</item>
         <item>ružová</item>
         <item>podľa tapety</item>
+        <item>červená</item>
     </string-array>
     <string-array name="languages">
         <item>Podľa telefónu</item>
         <item>Slovenčina</item>
         <item>English</item>
     </string-array>
+    <string name="ds_capture">Nahrať</string>
+    <string name="ds_library">Knižnica</string>
+    <string name="ds_studio">Štúdio</string>
+    <string name="ds_practice">Cvičiť</string>
+    <string name="ds_mute">Stíšiť stopu</string>
+    <string name="ds_solo">Sólo stopy</string>
+    <string name="ds_track">Stopa</string>
 </resources>

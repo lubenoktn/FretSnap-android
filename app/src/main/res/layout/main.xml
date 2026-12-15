@@ -23,23 +23,12 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:textStyle="bold"
+                android:drawableLeft="@drawable/ds_brand"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
                 android:text="FretSnap"
                 android:textSize="22sp" />
-
-            <TextView
-                android:id="@+id/chip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill"
-                android:maxWidth="180dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:paddingLeft="12dp"
-                android:paddingTop="4dp"
-                android:paddingRight="12dp"
-                android:paddingBottom="4dp"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/helpButton"
@@ -70,226 +59,280 @@
             android:textSize="20sp"
             android:visibility="gone" />
 
-        <sk.lubeno.riffy.LiveWaveView
-            android:id="@+id/live"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="8dp"
-            android:contentDescription="@string/live_desc" />
-
-        <sk.lubeno.riffy.LevelView
-            android:id="@+id/level"
-            android:layout_width="match_parent"
-            android:layout_height="14dp"
-            android:layout_marginTop="6dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="36dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/levelText"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/gainText"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:gravity="center_vertical"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <SeekBar
-            android:id="@+id/gain"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/controls"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/retro"
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:background="@drawable/bg_circle"
-                android:text="⟲\n30 s"
-                android:textAllCaps="false"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/rec"
-                android:layout_width="104dp"
-                android:layout_height="104dp"
-                android:layout_marginLeft="24dp"
-                android:layout_marginRight="24dp"
-                android:background="@drawable/bg_rec"
-                android:contentDescription="@string/record"
-                android:text="●"
-                android:textColor="#FFFFFF"
-                android:textSize="36sp" />
-
-            <Button
-                android:id="@+id/tunerButton"
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:background="@drawable/bg_circle"
-                android:text="@string/tuner_button"
-                android:textAllCaps="false"
-                android:textSize="13sp" />
-        </LinearLayout>
-
         <TextView
-            android:id="@+id/recHint"
+            android:id="@+id/pageTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center"
-            android:text="@string/tap_stop"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/markButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="8dp"
-            android:text="@string/mark_button"
-            android:textAllCaps="false"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/recClock"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFeatureSettings="tnum"
-            android:gravity="center"
-            android:textColor="#E53935"
-            android:textSize="72sp"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/tools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/metroChip"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/drumChip"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginLeft="10dp"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/countChip"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginLeft="10dp"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:text="@string/count_in"
-                android:textSize="15sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/looperChip"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:text="🔁 Looper"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/scaleChip"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginLeft="10dp"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:text="@string/scale_chip"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/backingChip"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginLeft="10dp"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:text="@string/backing_chip"
-                android:textSize="15sp" />
-        </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/diaryText"
-            android:layout_width="match_parent"
-            android:layout_height="36dp"
-            android:gravity="center"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="13sp" />
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:paddingBottom="10dp" />
 
         <ScrollView
             android:id="@+id/panels"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:visibility="gone">
+            android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/captureArea"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill"
+                        android:layout_gravity="center_horizontal"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:paddingLeft="12dp"
+                        android:paddingTop="4dp"
+                        android:paddingRight="12dp"
+                        android:paddingBottom="4dp"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/recClock"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:textStyle="bold"
+                        android:textSize="48sp"
+                        android:text="00:00" />
+
+                    <sk.lubeno.riffy.LiveWaveView
+                        android:id="@+id/live"
+                        android:layout_width="match_parent"
+                        android:layout_height="144dp"
+                        android:background="@drawable/bg_panel"
+                        android:layout_marginTop="8dp"
+                        android:contentDescription="@string/live_desc" />
+
+                    <sk.lubeno.riffy.LevelView
+                        android:id="@+id/level"
+                        android:layout_width="match_parent"
+                        android:layout_height="24dp"
+                        android:layout_marginTop="6dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="36dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/levelText"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/gainText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:gravity="center_vertical"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <SeekBar
+                        android:id="@+id/gain"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp" />
+
+                    <LinearLayout
+                        android:id="@+id/controls"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/retro"
+                            android:layout_width="72dp"
+                            android:layout_height="72dp"
+                            android:background="@drawable/bg_circle"
+                            android:text="⟲\n30 s"
+                            android:textAllCaps="false"
+                            android:textSize="13sp" />
+
+                        <Button
+                            android:id="@+id/rec"
+                            android:layout_width="104dp"
+                            android:layout_height="104dp"
+                            android:layout_marginLeft="12dp"
+                            android:layout_marginRight="12dp"
+                            android:background="@drawable/bg_rec"
+                            android:contentDescription="@string/record"
+                            android:text=""
+                            android:textColor="#FFFFFF"
+                            android:textSize="36sp" />
+
+                        <Button
+                            android:id="@+id/tunerButton"
+                            android:layout_width="72dp"
+                            android:layout_height="72dp"
+                            android:background="@drawable/bg_circle"
+                            android:text="@string/tuner_button"
+                            android:textAllCaps="false"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/recHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:text="@string/tap_stop"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/markButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/mark_button"
+                        android:textAllCaps="false"
+                        android:visibility="gone" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tools"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/metroChip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_chip"
+                        android:gravity="center"
+                        android:paddingLeft="3dp"
+                        android:paddingRight="3dp"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeMaxTextSize="15sp"
+                        android:maxLines="2" />
+
+                    <TextView
+                        android:id="@+id/drumChip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:background="@drawable/bg_chip"
+                        android:gravity="center"
+                        android:paddingLeft="3dp"
+                        android:paddingRight="3dp"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeMaxTextSize="15sp"
+                        android:maxLines="2" />
+
+                    <TextView
+                        android:id="@+id/countChip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:background="@drawable/bg_chip"
+                        android:gravity="center"
+                        android:paddingLeft="3dp"
+                        android:paddingRight="3dp"
+                        android:text="@string/count_in"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeMaxTextSize="15sp"
+                        android:maxLines="2" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/looperChip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_chip"
+                        android:gravity="center"
+                        android:paddingLeft="3dp"
+                        android:paddingRight="3dp"
+                        android:text="🔁 Looper"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeMaxTextSize="15sp"
+                        android:maxLines="2" />
+
+                    <TextView
+                        android:id="@+id/scaleChip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:background="@drawable/bg_chip"
+                        android:gravity="center"
+                        android:paddingLeft="3dp"
+                        android:paddingRight="3dp"
+                        android:text="@string/scale_chip"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeMaxTextSize="15sp"
+                        android:maxLines="2" />
+
+                    <TextView
+                        android:id="@+id/backingChip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:background="@drawable/bg_chip"
+                        android:gravity="center"
+                        android:paddingLeft="3dp"
+                        android:paddingRight="3dp"
+                        android:text="@string/backing_chip"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeMaxTextSize="15sp"
+                        android:maxLines="2" />
+                </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/diaryText"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:gravity="center"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="13sp" />
 
                 <LinearLayout
                     android:id="@+id/tunerPanel"
@@ -521,6 +564,12 @@
                     android:padding="10dp"
                     android:visibility="gone">
 
+                    <LinearLayout
+                        android:id="@+id/tracks"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
                     <sk.lubeno.riffy.LoopView
                         android:id="@+id/loopView"
                         android:layout_width="match_parent"
@@ -675,8 +724,8 @@
                     android:layout_height="36dp"
                     android:background="@drawable/bg_chip_on"
                     android:gravity="center"
-                    android:paddingLeft="14dp"
-                    android:paddingRight="14dp"
+                    android:paddingLeft="7dp"
+                    android:paddingRight="7dp"
                     android:text="@string/all" />
 
                 <TextView
@@ -686,8 +735,8 @@
                     android:layout_marginLeft="8dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
-                    android:paddingLeft="14dp"
-                    android:paddingRight="14dp"
+                    android:paddingLeft="7dp"
+                    android:paddingRight="7dp"
                     android:text="@string/fav_filter" />
 
                 <TextView
@@ -697,8 +746,8 @@
                     android:layout_marginLeft="8dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
-                    android:paddingLeft="14dp"
-                    android:paddingRight="14dp"
+                    android:paddingLeft="7dp"
+                    android:paddingRight="7dp"
                     android:text="@string/songs_filter" />
 
                 <View
@@ -731,8 +780,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:divider="#22808080"
-                android:dividerHeight="1px" />
+                android:divider="#00000000"
+                android:dividerHeight="8dp" />
 
             <TextView
                 android:id="@+id/empty"
@@ -744,13 +793,6 @@
                 android:text="@string/empty_none"
                 android:visibility="gone" />
         </LinearLayout>
-
-        <View
-            android:id="@+id/spacer"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/notice"
@@ -987,6 +1029,32 @@
                     android:paddingLeft="8dp"
                     android:textSize="12sp" />
             </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/navigation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/tab_capture"
+                style="@style/StudioTab"
+                android:drawableTop="@drawable/ds_capture"
+                android:text="@string/ds_capture" />
+            <TextView
+                android:id="@+id/tab_library"
+                style="@style/StudioTab"
+                android:drawableTop="@drawable/ds_library"
+                android:text="@string/ds_library" />
+            <TextView
+                android:id="@+id/tab_studio"
+                style="@style/StudioTab"
+                android:drawableTop="@drawable/ds_studio"
+                android:text="@string/ds_studio" />
+            <TextView
+                android:id="@+id/tab_practice"
+                style="@style/StudioTab"
+                android:drawableTop="@drawable/ds_practice"
+                android:text="@string/ds_practice" />
         </LinearLayout>
     </LinearLayout>
 

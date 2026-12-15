@@ -22,6 +22,7 @@ public class WaveView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int accent, slop;
     private byte[] peaks;
+    private int trackColor;
     private float position = -1, loopFrom = -1, loopTo = -1, downX, dragX = -1;
     private float[] marks = new float[0];
     private Listener listener;
@@ -30,6 +31,11 @@ public class WaveView extends View {
         super(c, a);
         accent = Look.accent(c);
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
+    }
+
+    void setTrackColor(int color) {
+        trackColor = color;
+        setBackgroundColor(Look.alpha(color, 0x22));
     }
 
     void setPeaks(byte[] p) {
@@ -123,7 +129,7 @@ public class WaveView extends View {
                 float x = (i + 0.5f) * step;
                 float half = Math.max(density / 2, (peaks[i] & 0xff) / 255f * (mid - density));
                 boolean played = position >= 0 && x <= position * w;
-                paint.setColor(played ? accent : 0x88808080);
+                paint.setColor(trackColor == 0 ? (played ? accent : 0x88808080) : Look.alpha(trackColor, played ? 255 : 170));
                 c.drawLine(x, mid - half, x, mid + half, paint);
             }
         }
@@ -135,7 +141,7 @@ public class WaveView extends View {
         }
         if (position >= 0) {
             paint.setStrokeWidth(Math.max(2, 2 * density));
-            paint.setColor(accent);
+            paint.setColor(trackColor == 0 ? accent : trackColor);
             c.drawLine(position * w, 0, position * w, h, paint);
         }
     }

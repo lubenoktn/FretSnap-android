@@ -21,6 +21,8 @@ final class LoopStation implements Engine.Tap {
     int bars = 2;
     private int state = EMPTY;
     private final List<float[]> layers = new ArrayList<>();
+    private final java.util.BitSet muted = new java.util.BitSet();
+    private final java.util.BitSet solo = new java.util.BitSet();
     private long winStart, winEnd;
 
     // Zachytený vstup (mono) a jeho poloha vo vstupnom prúde.
@@ -101,21 +103,63 @@ final class LoopStation implements Engine.Tap {
     synchronized void undo() {
         if (state != PLAYING || layers.isEmpty()) return;
         layers.remove(layers.size() - 1);
+        muted.clear(layers.size());
+        solo.clear(layers.size());
         publish();
     }
 
     synchronized void clear() {
         capturing = false;
         layers.clear();
+        muted.clear();
+        solo.clear();
         state = EMPTY;
         drums.loop = null;
     }
 
-    /** Celá slučka (všetky vrstvy zmiešané), alebo null. */
+    synchronized boolean selected(int track, boolean isolate) {
+        return (isolate ? solo : muted).get(track);
+    }
+
+    synchronized void toggle(int track, boolean isolate) {
+        if (track < 0 || track >= layers.size()) return;
+        (isolate ? solo : muted).flip(track);
+        (isolate ? muted : solo).clear(track);
+        publish();
+    }
+
+    private float[] mix() {
+        float[] m = new float[layers.get(0).length];
+        for (int track = 0; track < layers.size(); track++) {
+            if (muted.get(track) || (!solo.isEmpty() && !solo.get(track))) continue;
+            float[] layer = layers.get(track);
+            for (int i = 0; i < m.length; i++) m[i] += layer[i];
+        }
+        return m;
+    }
+
+    // Dokončené vrstvy sa už nemenia. Náhľad sa počíta mimo zámku vstupu.
+    byte[] preview(int track) {
+        float[] data;
+        synchronized (this) {
+            data = layers.get(track);
+        }
+        byte[] peaks = new byte[240];
+        for (int i = 0; i < peaks.length; i++) {
+            float peak = 0;
+            int end = (int) ((long) (i + 1) * data.length / peaks.length);
+            for (int n = (int) ((long) i * data.length / peaks.length); n < end; n++) {
+                peak = Math.max(peak, Math.abs(data[n]));
+            }
+            peaks[i] = (byte) Math.min(255, Math.round(255 * Math.sqrt(peak)));
+        }
+        return peaks;
+    }
+
+    /** Výsledná počuteľná slučka alebo null. */
     synchronized float[] mixdown() {
         if (layers.isEmpty()) return null;
-        float[] m = new float[layers.get(0).length];
-        for (float[] l : layers) for (int i = 0; i < m.length; i++) m[i] += l[i];
+        float[] m = mix();
         float peak = 0;
         for (float v : m) peak = Math.max(peak, Math.abs(v));
         if (peak > 0.95f) for (int i = 0; i < m.length; i++) m[i] *= 0.95f / peak;
@@ -227,8 +271,7 @@ final class LoopStation implements Engine.Tap {
             return;
         }
         if (layers.size() == 1 && drums.loop == null) drums.loopStart = winStart;
-        float[] m = new float[layers.get(0).length];
-        for (float[] l : layers) for (int i = 0; i < m.length; i++) m[i] += l[i];
+        float[] m = mix();
         float peak = 0;
         for (float v : m) peak = Math.max(peak, Math.abs(v));
         drums.loopGain = peak > 0.9f ? 0.9f / peak : 1f;

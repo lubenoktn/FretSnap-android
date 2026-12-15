@@ -24,7 +24,7 @@ public class LiveWaveView extends View {
     public LiveWaveView(Context c, AttributeSet a) {
         super(c, a);
         accent = Look.accent(c);
-        text.setColor(0x99808080);
+        text.setColor(0xFF949AA3);
         text.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
         paint.setStrokeCap(Paint.Cap.ROUND);
     }
@@ -53,14 +53,20 @@ public class LiveWaveView extends View {
         paint.setStrokeWidth(density);
         paint.setColor(0x33808080);
         c.drawLine(0, mid, w, mid, paint);
-        c.drawText("← " + Engine.HISTORY_SECONDS + " s", 2 * density, text.getTextSize(), text);
+        for (int tick = 0; tick <= 3; tick++) {
+            float x = tick * w / 3;
+            if (tick > 0 && tick < 3) c.drawLine(x, 0, x, h, paint);
+            text.setTextAlign(tick == 0 ? Paint.Align.LEFT : tick == 3 ? Paint.Align.RIGHT : Paint.Align.CENTER);
+            c.drawText(((tick - 3) * Engine.HISTORY_SECONDS / 3) + " s",
+                    Math.max(10 * density, Math.min(w - 10 * density, x)), h - 9 * density, text);
+        }
         paint.setStrokeWidth(Math.max(2, 2 * density));
         for (int k = 0; k < count; k++) {
             int i = Math.floorMod(head - 1 - k, SIZE);
             long age = now - times[i];
             if (age > span) break;
             float x = w - age * w / span;
-            float half = Math.max(density, values[i] * (mid - density));
+            float half = Math.max(density, values[i] * (mid - text.getTextSize() - 12 * density));
             paint.setColor(rec[i] ? 0xFFE53935 : accent);
             paint.setAlpha(rec[i] ? 255 : (int) (110 + 145 * (1 - age / (float) span)));
             c.drawLine(x, mid - half, x, mid + half, paint);

@@ -9,6 +9,8 @@
     </style>
 
     <style name="Riffy.Dark" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">#090A0D</item>
+        <item name="android:colorBackground">#090A0D</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -24,6 +26,20 @@
 
     <!-- Farba zvýraznenia: prekryje colorAccent zvoleného vzhľadu. -->
     <style name="Accent" />
+    <style name="Accent.Red">
+        <item name="android:colorAccent">#FF413A</item>
+    </style>
+    <style name="StudioTab">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+    </style>
 
     <style name="Accent.Blue">
         <item name="android:colorAccent">#1E88E5</item>

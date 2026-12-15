@@ -92,7 +92,18 @@ public class LoopStationTest {
         float[] mix = l.mixdown();
         assertHitsAt(mix, 0);
         assertHitsAt(mix, 12000);
+        assertEquals(240, l.preview(0).length);
+        l.toggle(0, false);
+        assertEquals(0f, d.loop[20], 0f);
+        assertHitsAt(l.mixdown(), 12000);
+        l.toggle(0, true);
+        assertHitsAt(d.loop, 0);
+        assertEquals(0f, l.mixdown()[12020], 0f);
+        l.toggle(0, true);
+        l.toggle(1, true);
         l.undo();
+        assertHitsAt(d.loop, 0);
+        assertTrue(!l.selected(1, true));
         assertEquals(1, l.layers());
     }
 }
