@@ -212,6 +212,7 @@ final class Drums {
         /** Od prvej doby už nič nehrá (metronóm len na odpočet). */
         volatile boolean silentFromStart;
         private long next;
+        private Lead lastLead;
         private int lastStyle = -1, lastMode = -1, lastDivision;
         private final short[][] voice = new short[44][];
         private final int[] voicePos = new int[voice.length], voiceSound = new int[voice.length];
@@ -234,7 +235,7 @@ final class Drums {
 
         int perBeat() {
             if (mode == DRUMS) return current().perBeat;
-            return backing != null && backing.pro != null ? 4 : 1;
+            return backing != null && (backing.pro != null || backing.lead != null) ? 4 : 1;
         }
 
         /** Skok na danú dobu (začiatok, odpočet, posun prehrávania). */
@@ -325,6 +326,7 @@ final class Drums {
             long len = (long) bk.roots.length * bk.barsPerChord;
             int ci = bk.chordAt(bar < 0 && len > 0 ? Math.floorMod(bar, len) : bar);
             if (ci < 0) return;
+            if (bk.lead != null) bk.lead.play(this, bar, step, p * beatsPerBar());
             if (bk.pro != null && p == 4 && beatsPerBar() == 4) {
                 bk.pro.play(this, bk, bar, ci, step);
                 return;
@@ -399,9 +401,15 @@ final class Drums {
             if (style != lastStyle || mode != lastMode || lastDivision != perBeat()) seek(beat);
             float g = volume * 1.9f * (mode == DRUMS ? current().gain : 1f) / 32768f;
             Backing band = backing;
+            Lead currentLead = band == null ? null : band.lead;
+            if (lastLead != currentLead) {
+                release(Lead.TAG);
+                lastLead = currentLead;
+            }
             float[] levels = band == null ? null : band.levels;
             // Leave peak headroom for the six-instrument mix.
             if (band != null && band.pro != null) g *= 0.55f;
+            if (band != null && band.lead != null) g *= band.pro == null ? 0.58f : 0.93f;
             double perSample = bpm * speed / 60.0 / RATE;
             for (int i = 0; i < n; i++) {
                 while (time(next) <= beat + 1e-9) {

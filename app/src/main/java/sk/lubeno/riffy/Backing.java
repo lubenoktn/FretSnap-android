@@ -17,6 +17,7 @@ final class Backing {
             {0,4,7,10,14}, {0,3,6,10}, {0,4,7}
     };
     BandPro pro;
+    Lead lead;
     volatile float[] feel = {0.65f, 0.6f, 0.7f, 0f};
 
     /** Hotové postupy: názov a akordy ako {posun od tóniky, druh}; pri blues je akord na takt. */

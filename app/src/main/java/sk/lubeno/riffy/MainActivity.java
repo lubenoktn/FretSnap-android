@@ -3060,13 +3060,17 @@ public class MainActivity extends Activity {
         findViewById(R.id.backingChip).setOnClickListener(v -> selectPage(BAND));
         findViewById(R.id.backPlay).setOnClickListener(v -> backingPlay());
         findViewById(R.id.backScale).setOnClickListener(v -> {
-            int index = prefs.getInt("bandPro", -1);
-            int scale = prefs.getBoolean("backMinor", true) ? Scales.MINOR_PENTA : Scales.MAJOR_PENTA;
-            if (index >= 0 && prefs.getBoolean("backMinor", true) == (BandPro.ALL[index].scale != 1))
-                scale = BandPro.ALL[index].scale;
-            setScale(prefs.getInt("backKey", 9), scale);
+            setScale(prefs.getInt("backKey", 9), bandScale());
             setScalePanel(true);
         });
+    }
+
+    private int bandScale() {
+        int index = prefs.getInt("bandPro", -1);
+        boolean minor = prefs.getBoolean("backMinor", true);
+        if (index >= 0 && minor == (BandPro.ALL[index].scale != Scales.MAJOR_PENTA))
+            return BandPro.ALL[index].scale;
+        return minor ? Scales.MINOR_PENTA : Scales.MAJOR_PENTA;
     }
 
     int[][] progression() {
@@ -3077,6 +3081,8 @@ public class MainActivity extends Activity {
         Backing band = new Backing(prefs.getInt("backKey", 9), progression(), prefs.getInt("backBars", 1), true, true);
         int pro = prefs.getInt("bandPro", -1);
         if (pro >= 0) band.pro = new BandPro(pro, band);
+        int mode = prefs.getInt("leadMode", Lead.OFF);
+        if (mode != Lead.OFF) band.lead = new Lead(band, bandScale(), prefs.getInt("leadSeed", 1), mode);
         music.applyMix(band);
         return band;
     }
@@ -3108,6 +3114,7 @@ public class MainActivity extends Activity {
     /** Zvuky basy a kláves sa pripravia vopred, aby sa pri prvom akorde nezasekol zvuk. */
     static void prewarm(Backing b) {
         if (b.pro != null) BandPro.prepare(b);
+        if (b.lead != null) b.lead.prepare();
         for (int i = 0; i < b.roots.length; i++) {
             Backing.bass(Backing.bassMidi(b.roots[i]));
             for (int m : Backing.voicing(b.roots[i], b.kinds[i])) {
@@ -3247,6 +3254,7 @@ public class MainActivity extends Activity {
         ScaleView sv = findViewById(R.id.scaleView);
         sv.setChord(now >= 0 ? Backing.tones(b.roots[now], b.kinds[now]) : new boolean[12]);
         music.chord(b, now);
+        if (backingOn) music.showLead(b);
         if (b != null && resumed && (backingOn || (page == PRACTICE && scaleOn))) ui.postDelayed(backingTick, 80);
     }
 

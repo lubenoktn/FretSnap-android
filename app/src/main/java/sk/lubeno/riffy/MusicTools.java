@@ -88,9 +88,9 @@ final class MusicTools {
         return v;
     }
 
-    private final TextView[] mute = new TextView[6], solo = new TextView[6];
-    private final SeekBar[] levels = new SeekBar[6], feel = new SeekBar[4];
-    private final LinearLayout[] channels = new LinearLayout[6];
+    private final TextView[] mute = new TextView[7], solo = new TextView[7];
+    private final SeekBar[] levels = new SeekBar[7], feel = new SeekBar[4];
+    private final LinearLayout[] channels = new LinearLayout[7];
     private LinearLayout expression;
     private int soloMask;
 
@@ -111,13 +111,19 @@ final class MusicTools {
         channels[4].setVisibility(i < 0 ? View.GONE : View.VISIBLE);
         channels[5].setVisibility(i < 0 ? View.GONE : View.VISIBLE);
         expression.setVisibility(i < 0 ? View.GONE : View.VISIBLE);
-        if (i < 0) soloMask &= 15;
+        if (i < 0) soloMask &= ~(16 | 32);
+        int mode = prefs.getInt("leadMode", Lead.OFF);
+        if (mode == Lead.OFF) soloMask &= ~(1 << 6);
+        for (int n = 0; n < modes.length; n++) highlight(modes[n], mode == n);
+        channels[6].setVisibility(mode == Lead.OFF ? View.GONE : View.VISIBLE);
+        phraseText.setVisibility(mode == Lead.OFF ? View.GONE : View.VISIBLE);
+        lastBar = -2;
         feel[3].setProgress(prefs.getInt("feel3", 0));
         updateMix();
     }
 
     void applyMix(Backing band) {
-        float[] gains = new float[6];
+        float[] gains = new float[levels.length];
         for (int i = 0; i < gains.length; i++) {
             if (audible(i)) gains[i] = levels[i].getProgress() / 100f;
         }
@@ -164,13 +170,75 @@ final class MusicTools {
         return bar;
     }
 
+    private final TextView[] modes = new TextView[3];
+    private TextView phraseText;
+    private long lastBar = -2;
+    private Lead lastLead;
+
+    private void selectLead(int mode, int seed) {
+        prefs.edit().putInt("leadMode", mode).putInt("leadSeed", seed).apply();
+        a.backingChanged();
+    }
+
+    private void setupLead(LinearLayout mixer) {
+        text(mixer, tr("Gitarové sólo", "Lead guitar"), 19);
+        LinearLayout line = row(mixer);
+        String[] names = {tr("Vypnuté", "Off"), tr("Slučka", "Loop"), tr("Striedať", "Trade")};
+        for (int i = 0; i < names.length; i++) {
+            int mode = i;
+            modes[i] = button(line, names[i], false,
+                    () -> selectLead(mode, prefs.getInt("leadSeed", 1)));
+        }
+        line = row(mixer);
+        button(line, tr("Predošlá fráza", "Previous phrase"), false, () -> changeLead(-1));
+        button(line, tr("Nová fráza", "New phrase"), true, () -> changeLead(1));
+        phraseText = text(mixer, "", 15);
+    }
+
+    private void changeLead(int delta) {
+        int mode = prefs.getInt("leadMode", Lead.OFF);
+        selectLead(mode == Lead.OFF ? Lead.LOOP : mode, Math.max(1, prefs.getInt("leadSeed", 1) + delta));
+    }
+
+    void showLead(Backing band) {
+        if (prefs.getInt("leadMode", Lead.OFF) == Lead.OFF) return;
+        double beat = DRUMS.audibleBeat();
+        long bar = Double.isNaN(beat) || beat < 0 ? -1 : (long) (beat / DRUMS.beatsPerBar());
+        Lead lead = band == null ? null : band.lead;
+        if (bar == lastBar && lead == lastLead) return;
+        lastBar = bar;
+        lastLead = lead;
+        String title = tr("Fráza ", "Phrase ") + prefs.getInt("leadSeed", 1) + "   ·   ";
+        if (lead == null || bar < 0) {
+            phraseText.setText(title + (prefs.getInt("leadMode", 0) == Lead.TRADE
+                    ? tr("2 takty sólo, 2 takty ty", "2 bars lead, 2 bars you")
+                    : tr("Opakovať s kapelou", "Repeat with band")));
+            return;
+        }
+        Lead.Phrase phrase = lead.at(bar);
+        if (phrase == null) {
+            phraseText.setText(title + tr("Teraz hráš ty", "Your turn") + "   " + (bar % 4 - 1) + "/2");
+            return;
+        }
+        int[] tuning = Tunings.strings(prefs.getInt("tuning", 0));
+        StringBuilder notes = new StringBuilder(title);
+        StringBuilder tab = new StringBuilder();
+        for (int midi : phrase.notes) {
+            notes.append(Tunings.note(midi)).append("  ");
+            int string = Lead.stringFor(tuning, midi);
+            tab.append(6 - string).append('/').append(midi - tuning[string]).append("   ");
+        }
+        phraseText.setText(notes + "\n" + tr("Struna/pražec  ", "String/fret  ") + tab);
+    }
+
     private void setupMixer() {
         a.findViewById(R.id.proPreset).setOnClickListener(v -> pickPreset());
         LinearLayout mixer = a.findViewById(R.id.mixer);
+        setupLead(mixer);
         text(mixer, tr("Mixér", "Mixer"), 20);
         String[] names = {tr("Bicie", "Drums"), tr("Basa", "Bass"), tr("Klavír", "Piano"),
-                tr("Gitara", "Guitar"), tr("Perkusie", "Percussion"), "Organ"};
-        int[] initial = {85, 85, 75, 65, 75, 55};
+                tr("Gitara", "Guitar"), tr("Perkusie", "Percussion"), "Organ", tr("Sólo", "Lead")};
+        int[] initial = {85, 85, 75, 65, 75, 55, 85};
         for (int i = 0; i < names.length; i++) {
             int channel = i;
             LinearLayout line = channels[i] = row(mixer);
