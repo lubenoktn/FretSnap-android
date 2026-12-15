@@ -167,6 +167,7 @@ final class Drums {
             }
         }
         Backing.load(c);
+        LeadAmp.load(c);
         s[CLICK_HI] = click(1760);
         s[CLICK_LO] = click(1100);
         sounds = s;
@@ -213,6 +214,7 @@ final class Drums {
         volatile boolean silentFromStart;
         private long next;
         private Lead lastLead;
+        private final LeadAmp.Space space = new LeadAmp.Space();
         private int lastStyle = -1, lastMode = -1, lastDivision;
         private final short[][] voice = new short[44][];
         private final int[] voicePos = new int[voice.length], voiceSound = new int[voice.length];
@@ -289,6 +291,10 @@ final class Drums {
             Backing bk = backing;
             if (bk != null && bar >= bk.stopAfterBars) return;
             if (bk != null && bk.lessonBar >= 0 && bar >= 0) {
+                if (bk.practiceClick) {
+                    if (step % p == 0) play(step == 0 ? CLICK_HI : CLICK_LO, .65f);
+                    return;
+                }
                 bk.lead.play(this, bk.lessonBar, step, steps);
                 return;
             }
@@ -409,12 +415,14 @@ final class Drums {
             Lead currentLead = band == null ? null : band.lead;
             if (lastLead != currentLead) {
                 release(Lead.TAG);
+                java.util.Arrays.fill(space.ring,0);
                 lastLead = currentLead;
             }
             float[] levels = band == null ? null : band.levels;
             // Leave peak headroom for the six-instrument mix.
             if (band != null && band.pro != null) g *= 0.55f;
             if (band != null && band.lead != null) g *= band.pro == null ? 0.58f : 0.93f;
+            int barBeats = beatsPerBar();
             double perSample = bpm * speed / 60.0 / RATE;
             for (int i = 0; i < n; i++) {
                 while (time(next) <= beat + 1e-9) {
@@ -423,6 +431,7 @@ final class Drums {
                 }
                 beat += perSample;
                 float m = 0;
+                float solo = 0;
                 for (int k = 0; k < voice.length; k++) {
                     short[] v = voice[k];
                     if (v == null) continue;
@@ -435,9 +444,16 @@ final class Drums {
                     float gain = levels == null ? (channel == 0 ? 1 : 0)
                             : channel < levels.length ? levels[channel] : 0;
                     if (tag == STICK || tag == CLICK_HI || tag == CLICK_LO) gain = 1;
-                    m += v[voicePos[k]++] * voiceGain[k] * gain;
+                    float value = v[voicePos[k]++] * voiceGain[k] * gain;
+                    if (tag == Lead.TAG) solo += value;
+                    m += value;
                     if (voiceFade[k] > 0) voiceGain[k] -= voiceFade[k];
                     if (voicePos[k] >= v.length || voiceGain[k] <= 0) voice[k] = null;
+                }
+                if (currentLead != null) {
+                    float wet = space.mix(solo, currentLead.opt);
+                    if (levels.length > 6 && levels[6] > 0 && beat < band.stopAfterBars * (double)barBeats
+                            && (currentLead.mode != Lead.TRADE || (long)(beat/barBeats)%4 < 2)) m += wet;
                 }
                 out[i] += m * g;
             }

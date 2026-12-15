@@ -40,3 +40,12 @@ na obrazovke sa ukazujú preložené (`Drums.NAMES`).
 Sprievod: basa `res/raw/b*.pcm` je zo [Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass)
 (Karoryfer Samples, CC0), klavír `res/raw/p*.pcm` z [VCSL](https://github.com/sgossner/VCSL) – Kawai grand
 (Versilian Studios, CC0). Číslo v názve je MIDI tón; ostatné tóny sa dopočítajú posunutím výšky.
+
+### Solo guitar recordings
+
+The app includes derivatives of guitar-electric A3, Ds4, A4 and Ds5 from
+[Nicholaus P. Brosowsky's tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments/tree/master/samples/guitar-electric)
+(original recordings by Karoryfer Samples), licensed under
+[Creative Commons Attribution 3.0 Unported](https://creativecommons.org/licenses/by/3.0/).
+The samples were trimmed, faded and converted to mono 24 kHz signed 16-bit little-endian PCM
+(lead57, lead63, lead69 and lead75). Pitch, articulations and amplifier effects are processed locally.

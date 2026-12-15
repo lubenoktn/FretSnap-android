@@ -3095,7 +3095,7 @@ public class MainActivity extends Activity {
         int pro = prefs.getInt("bandPro", -1);
         if (pro >= 0) band.pro = new BandPro(pro, band);
         int mode = prefs.getInt("leadMode", Lead.OFF);
-        if (mode != Lead.OFF) band.lead = new Lead(band, bandScale(), prefs.getInt("leadSeed", 1), mode);
+        if (mode != Lead.OFF) band.lead = new Lead(band, bandScale(), prefs.getInt("leadSeed", 1), mode, music.options());
         music.applyMix(band);
         return band;
     }
