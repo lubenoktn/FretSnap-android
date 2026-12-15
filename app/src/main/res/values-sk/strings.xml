@@ -20,7 +20,7 @@
     <string name="count_in">Odpočet</string>
     <string name="count_in_on">Odpočet ✓</string>
     <string name="lead_in_on">Rozbeh %1$d ✓</string>
-    <string name="backing_chip">🎹 Sprievod</string>
+    <string name="backing_chip">Sprievod</string>
     <string name="drums_desc">Bicie %1$s, %2$s. Podržaním vyberiete štýl.</string>
     <string name="playing">hrajú</string>
     <string name="stopped">vypnuté</string>
@@ -157,7 +157,7 @@
     <string name="stop_btn">■ Zastaviť</string>
     <string name="play_btn">▶ Hrať</string>
     <string name="backing_playing">Hrá v tempe %1$d. Ťuknutím na akord ho zmeníte. Stupnica k tomu ukáže, čo sa hodí do sóla – zelené sú tóny práve hraného akordu.</string>
-    <string name="backing_idle">Vyberte postup a tóninu, potom Hrať. Štýl bicích a tempo nastavíte podržaním 🥁 a ♩. Sprievod sedí aj s looperom.</string>
+    <string name="backing_idle">Vyberte postup a tóninu, potom Hrať. Podržte Bicie pre výber štýlu a ťuknite na BPM pre zmenu tempa. Sprievod sedí aj s looperom.</string>
     <string name="backing_key">Tónina sprievodu</string>
     <string name="remove">Odstrániť</string>
     <string name="add_chord">Pridať akord</string>
@@ -286,9 +286,9 @@
     <string name="guide">Návod</string>
     <string name="settings">Nastavenia</string>
     <string name="live_desc">Priebeh zvuku za posledných 30 sekúnd</string>
-    <string name="tuner_button">♪\nLadička</string>
+    <string name="tuner_button">Ladička</string>
     <string name="mark_button">📍 Značka</string>
-    <string name="scale_chip">🎼 Stupnica</string>
+    <string name="scale_chip">Stupnica</string>
     <string name="a4_down">Komorné A nižšie</string>
     <string name="a4_up">Komorné A vyššie</string>
     <string name="scale_for_backing">🎼 Stupnica k tomu</string>
@@ -297,8 +297,8 @@
     <string name="clear_selection">Zrušiť výber</string>
     <string name="to_test">Na test</string>
     <string name="all">Všetky</string>
-    <string name="fav_filter">★ Obľúbené</string>
-    <string name="songs_filter">🎵 Piesne</string>
+    <string name="fav_filter">Obľúbené</string>
+    <string name="songs_filter">Piesne</string>
     <string name="search">Hľadať</string>
     <string name="search_hint">Názov, poznámka, tónina…</string>
     <string name="close_player">Zavrieť prehrávač</string>
@@ -453,4 +453,9 @@
     <string name="ds_mute">Stíšiť stopu</string>
     <string name="ds_solo">Sólo stopy</string>
     <string name="ds_track">Stopa</string>
+    <string name="ds_slower">Spomaliť</string>
+    <string name="ds_faster">Zrýchliť</string>
+    <string name="ds_clear">Vymazať hľadanie</string>
+    <string name="ds_metro">Metronóm</string>
+    <string name="ds_history">Uložiť posledných 30 sekúnd</string>
 </resources>

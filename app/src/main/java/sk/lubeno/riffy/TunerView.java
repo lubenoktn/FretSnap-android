@@ -62,18 +62,20 @@ public class TunerView extends View {
         paint.setColor(0xAA43A047);
         c.drawArc(r, 270 - OK, 2 * OK, false, paint);
 
-        // Značky po 10 centoch
+        // Dieliky po dvoch centoch, dlhšia čiarka každých desať.
         paint.setStrokeWidth(2 * d);
-        for (int k = -50; k <= 50; k += 10) {
+        for (int k = -50; k <= 50; k += 2) {
             double a = Math.toRadians(k);
-            float in = rad - (k == 0 ? 16 : 9) * d, out = rad + 6 * d;
-            paint.setColor(k == 0 ? fg : 0x99808080);
+            boolean major = k % 10 == 0;
+            float in = rad - (k == 0 ? 16 : major ? 10 : 4) * d, out = rad + 4 * d;
+            paint.setStrokeWidth(major ? 2 * d : d);
+            paint.setColor(Math.abs(k) <= OK ? 0xFF29BE8D : Look.alpha(fg, major ? 225 : 125));
             c.drawLine(cx + (float) (in * Math.sin(a)), cy - (float) (in * Math.cos(a)),
                     cx + (float) (out * Math.sin(a)), cy - (float) (out * Math.cos(a)), paint);
         }
 
         // Ručička
-        int color = active ? colorFor(shown) : 0x88808080;
+        int color = active ? colorFor(shown) : Look.alpha(fg, 155);
         double a = Math.toRadians(shown);
         paint.setColor(color);
         paint.setStrokeWidth(4 * d);
@@ -82,13 +84,13 @@ public class TunerView extends View {
         c.drawCircle(cx, cy, 7 * d, paint);
 
         // Tón
-        paint.setTextSize(h * 0.24f);
+        paint.setTextSize(h * 0.27f);
         paint.setFakeBoldText(true);
         paint.setColor(active ? colorFor(target) : 0xFF808080);
         c.drawText(note, cx, Math.min(h - 4 * d, cy + h * 0.30f), paint);
         paint.setFakeBoldText(false);
         paint.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
-        paint.setColor(0x99808080);
+        paint.setColor(Look.alpha(fg, 200));
         double end = Math.toRadians(SWEEP);
         float ex = (float) (rad * Math.sin(end)) + 16 * d, ey = cy - (float) (rad * Math.cos(end)) + 14 * d;
         paint.setTextSize(16 * getResources().getDisplayMetrics().scaledDensity);

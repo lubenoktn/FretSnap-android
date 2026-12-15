@@ -10,6 +10,10 @@
 
     <style name="Riffy.Dark" parent="@android:style/Theme.DeviceDefault">
         <item name="android:windowBackground">#090A0D</item>
+        <item name="android:textColorPrimary">#FAFAFC</item>
+        <item name="android:textColorSecondary">#C2C5CE</item>
+        <item name="android:textColor">#F5F6F9</item>
+        <item name="android:textColorHint">#A5A9B4</item>
         <item name="android:colorBackground">#090A0D</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
@@ -28,6 +32,26 @@
     <style name="Accent" />
     <style name="Accent.Red">
         <item name="android:colorAccent">#FF413A</item>
+    </style>
+    <style name="ToolKey">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/bg_chip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="TempoKey">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textSize">24sp</item>
     </style>
     <style name="StudioTab">
         <item name="android:layout_width">0dp</item>

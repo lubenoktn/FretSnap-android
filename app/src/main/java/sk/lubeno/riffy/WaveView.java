@@ -129,7 +129,7 @@ public class WaveView extends View {
                 float x = (i + 0.5f) * step;
                 float half = Math.max(density / 2, (peaks[i] & 0xff) / 255f * (mid - density));
                 boolean played = position >= 0 && x <= position * w;
-                paint.setColor(trackColor == 0 ? (played ? accent : 0x88808080) : Look.alpha(trackColor, played ? 255 : 170));
+                paint.setColor(trackColor == 0 ? (played ? accent : 0xFF898D98) : Look.alpha(trackColor, played ? 255 : 170));
                 c.drawLine(x, mid - half, x, mid + half, paint);
             }
         }

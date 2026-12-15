@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
     LiveWaveView live;
     LoopView loopView;
     View looperPanel;
-    TextView looperChip, looperText;
+    TextView looperText;
     Button looperMain, looperUndo;
     boolean looperOn;
     final Runnable looperTick = this::looperTick;
@@ -196,6 +196,7 @@ public class MainActivity extends Activity {
 
     MediaPlayer player;
     long playing = -1;
+    private float riffProgress = -1;
     /** Slučka v ms; -1 = od začiatku / do konca. */
     int loopStart = -1, loopEnd = -1;
     static final float[] SPEEDS = {0.5f, 0.6f, 0.75f, 0.9f, 1f, 1.25f};
@@ -315,7 +316,7 @@ public class MainActivity extends Activity {
 
         // Nahrávanie, spätné uloženie, ladička
         rec.setOnClickListener(v -> onRecordPressed());
-        retro.setText("⟲\n" + Engine.HISTORY_SECONDS + " s");
+        retro.setText(Engine.HISTORY_SECONDS + " s");
         retro.setOnClickListener(v -> saveRetro());
         tunerButton.setOnClickListener(v -> {
             scaleOn = backingOn = false;
@@ -336,6 +337,10 @@ public class MainActivity extends Activity {
 
         // Metronóm a odpočet
         bpm = prefs.getInt("bpm", 100);
+        findViewById(R.id.slower).setOnClickListener(v -> setBpm(bpm - 1));
+        findViewById(R.id.faster).setOnClickListener(v -> setBpm(bpm + 1));
+        findViewById(R.id.tempoDisplay).setOnClickListener(v -> tempoDialog());
+        findViewById(R.id.metroPlay).setOnClickListener(v -> metroChip.performClick());
         metroChip.setOnClickListener(v -> {
             if (DRUMS.playing(Drums.CLICK)) rhythmOff();
             else rhythm(Drums.CLICK);
@@ -483,7 +488,7 @@ public class MainActivity extends Activity {
         filterFav.setOnClickListener(v -> setFilter(FAVORITES));
         filterSongs.setOnClickListener(v -> setFilter(SONGS));
         setFilter(prefs.getInt("filter", prefs.getBoolean("favorites", false) ? FAVORITES : ALL));
-        findViewById(R.id.searchButton).setOnClickListener(v -> toggleSearch());
+        findViewById(R.id.searchButton).setOnClickListener(v -> clearSearch());
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
             }
@@ -492,6 +497,7 @@ public class MainActivity extends Activity {
             }
 
             public void afterTextChanged(Editable s) {
+                findViewById(R.id.searchButton).setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
                 render();
             }
         });
@@ -542,7 +548,6 @@ public class MainActivity extends Activity {
         countChip = findViewById(R.id.countChip);
         tunerPanel = findViewById(R.id.tunerPanel);
         looperPanel = findViewById(R.id.looperPanel);
-        looperChip = findViewById(R.id.looperChip);
         looperText = findViewById(R.id.looperText);
         loopView = findViewById(R.id.loopView);
         looperMain = findViewById(R.id.looperMain);
@@ -666,7 +671,7 @@ public class MainActivity extends Activity {
         } else if (settingsPage.getVisibility() == View.VISIBLE) showSettings(false);
         else if (!selection.isEmpty()) clearSelection();
         else if (playerMore.getVisibility() == View.VISIBLE) expandPlayer(false);
-        else if (search.getVisibility() == View.VISIBLE) toggleSearch();
+        else if (search.hasFocus() || search.length() > 0) clearSearch();
         else if (page != CAPTURE) selectPage(CAPTURE);
         else super.onBackPressed();
     }
@@ -814,7 +819,12 @@ public class MainActivity extends Activity {
 
     void showTools() {
         boolean on = DRUMS.playing(Drums.CLICK);
-        metroChip.setText("♩ " + bpm + (on ? "  ●" : ""));
+        TextView tempo = findViewById(R.id.tempoDisplay);
+        tempo.setText(bpm + " BPM");
+        TextView play = findViewById(R.id.metroPlay);
+        play.setText(on ? "■" : "▶\uFE0E");
+        play.setContentDescription(getString(R.string.ds_metro) + " · "
+                + getString(on ? R.string.stop_btn : R.string.play_btn));
         metroChip.setBackgroundResource(on ? R.drawable.bg_chip_on : R.drawable.bg_chip);
         metroChip.setContentDescription(getString(R.string.metro_desc, bpm, getString(on ? R.string.on : R.string.off)));
         int lead = leadBars();
@@ -822,11 +832,11 @@ public class MainActivity extends Activity {
         countChip.setText(lead == 0 ? getString(R.string.count_in) : lead == 1 ? getString(R.string.count_in_on) : getString(R.string.lead_in_on, lead));
         tunerButton.setBackgroundResource(tunerOn ? R.drawable.bg_circle_on : R.drawable.bg_circle);
         boolean drums = DRUMS.playing(Drums.DRUMS);
-        drumChip.setText("🥁 " + Drums.NAMES[prefs.getInt("drumStyle", 0)] + (drums ? "  ●" : ""));
+        drumChip.setText(getString(R.string.drums) + " · "
+                + Drums.NAMES[prefs.getInt("drumStyle", 0)] + (drums ? "  ●" : ""));
         drumChip.setBackgroundResource(drums ? R.drawable.bg_chip_on : R.drawable.bg_chip);
-        boolean loop = LOOPER.hasLoop() || LOOPER.state() != LoopStation.EMPTY;
-        looperChip.setText("🔁 Looper" + (loop ? "  ●" : ""));
-        looperChip.setBackgroundResource(looperOn ? R.drawable.bg_chip_on : R.drawable.bg_chip);
+        TextView studioTab = findViewById(R.id.tab_studio);
+        studioTab.setText(getString(R.string.ds_studio) + (LOOPER.hasLoop() ? " •" : ""));
         findViewById(R.id.scaleChip).setBackgroundResource(scaleOn ? R.drawable.bg_chip_on : R.drawable.bg_chip);
         ((TextView) findViewById(R.id.backingChip)).setText(getString(R.string.backing_chip) + (DRUMS.backing != null ? "  ●" : ""));
         findViewById(R.id.backingChip).setBackgroundResource(backingOn ? R.drawable.bg_chip_on : R.drawable.bg_chip);
@@ -1259,6 +1269,7 @@ public class MainActivity extends Activity {
         bpm = Math.max(30, Math.min(300, value));
         prefs.edit().putInt("bpm", bpm).apply();
         if (!DRUMS.following()) DRUMS.bpm = bpm;
+        if (looperOn) showLooper();
         showTools();
     }
 
@@ -1919,17 +1930,10 @@ public class MainActivity extends Activity {
         render();
     }
 
-    void toggleSearch() {
-        boolean show = search.getVisibility() != View.VISIBLE;
-        search.setVisibility(show ? View.VISIBLE : View.GONE);
-        InputMethodManager im = getSystemService(InputMethodManager.class);
-        if (show) {
-            search.requestFocus();
-            im.showSoftInput(search, 0);
-        } else {
-            search.setText("");
-            im.hideSoftInputFromWindow(search.getWindowToken(), 0);
-        }
+    void clearSearch() {
+        search.setText("");
+        findViewById(R.id.searchBox).requestFocus();
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(search.getWindowToken(), 0);
     }
 
     /**
@@ -2111,7 +2115,7 @@ public class MainActivity extends Activity {
                 t.setPadding(pad * 2, pad * 4, pad, pad);
                 boolean song = row instanceof Song;
                 t.setTextSize(song ? 16 : 13);
-                t.setText(song ? "🎵 " + ((Song) row).name + "   ▶\uFE0E" : (String) row);
+                t.setText(song ? ((Song) row).name + "   ▶\uFE0E" : (String) row);
                 t.setTypeface(null, song ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
                 return t;
             }
@@ -2122,9 +2126,9 @@ public class MainActivity extends Activity {
                     ? r.info.part + "  ·  " + label(r.name) : label(r.name));
             StringBuilder line = new StringBuilder(clock(r.duration));
             if (r.info.bpm > 0) line.append(" · ").append(r.info.bpm).append(" BPM");
-            if (!r.info.drums.isEmpty()) line.append(" · 🥁 ").append(Drums.display(r.info.drums));
-            if (!r.info.tone.isEmpty()) line.append(" · 🎛 ").append(r.info.tone);
-            if (!r.info.song.isEmpty() && filter != SONGS) line.append(" · 🎵 ").append(r.info.song)
+            if (!r.info.drums.isEmpty()) line.append(" · ").append(Drums.display(r.info.drums));
+            if (!r.info.tone.isEmpty()) line.append(" · ").append(r.info.tone);
+            if (!r.info.song.isEmpty() && filter != SONGS) line.append(" · ").append(r.info.song)
                     .append(r.info.part.isEmpty() ? "" : " – " + r.info.part);
             if (!r.info.markers.isEmpty()) line.append(" · 📍").append(r.info.markers.size());
             if (!r.info.key.isEmpty()) line.append(" · ").append(r.info.key);
@@ -2132,7 +2136,7 @@ public class MainActivity extends Activity {
             ((TextView) v.findViewById(R.id.rowMeta)).setText(line);
             TextView star = v.findViewById(R.id.rowStar);
             star.setText(r.info.favorite ? "★" : "☆");
-            star.setTextColor(r.info.favorite ? 0xFFF9A825 : 0x99808080);
+            star.setTextColor(r.info.favorite ? Look.accent(MainActivity.this) : 0xFF90939B);
             star.setOnClickListener(x -> {
                 r.info.favorite = !r.info.favorite;
                 saveMeta(r);
@@ -2144,7 +2148,10 @@ public class MainActivity extends Activity {
             menu.setVisibility(selecting ? View.INVISIBLE : View.VISIBLE);
             if (selecting) ((TextView) v.findViewById(R.id.rowPlay)).setText(chosen ? "☑" : "☐");
             v.setBackgroundResource(chosen ? R.drawable.bg_chip_on : R.drawable.bg_panel);
-            ((WaveView) v.findViewById(R.id.rowWave)).setPeaks(wave(r));
+            v.setTag(r);
+            WaveView preview = v.findViewById(R.id.rowWave);
+            preview.setPeaks(wave(r));
+            preview.setPosition(r.id == playing ? riffProgress : -1);
             return v;
         }
     }
@@ -2379,9 +2386,21 @@ public class MainActivity extends Activity {
         }
         tickClock();
         playerProgress.setProgress(pos);
-        playerWave.setPosition(dur > 0 ? pos / (float) dur : -1);
+        riffProgress = dur > 0 ? pos / (float) dur : -1;
+        playerWave.setPosition(riffProgress);
+        if (page == LIBRARY) updateRiffProgress();
         playerTime.setText(time(pos, 0) + " / " + time(dur, 0));
         if (player.isPlaying()) ui.postDelayed(progress, 50);
+    }
+
+    private void updateRiffProgress() {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            if (row.getTag() instanceof Riff && ((Riff) row.getTag()).id == playing) {
+                ((WaveView) row.findViewById(R.id.rowWave)).setPosition(riffProgress);
+                break;
+            }
+        }
     }
 
     void showLoop() {
@@ -2432,6 +2451,7 @@ public class MainActivity extends Activity {
             player = null;
         }
         playing = -1;
+        riffProgress = -1;
         if (playerPanel != null) {
             playerPanel.setVisibility(View.GONE);
             expandPlayer(false);
@@ -2578,7 +2598,6 @@ public class MainActivity extends Activity {
     }
 
     void setupLooper() {
-        looperChip.setOnClickListener(v -> selectPage(STUDIO));
         LinearLayout row = findViewById(R.id.looperBars);
         float d = getResources().getDisplayMetrics().density;
         LOOPER.bars = prefs.getInt("loopBars", 2);
@@ -2702,6 +2721,7 @@ public class MainActivity extends Activity {
                 }
         }
         renderTracks();
+        showTools();
         looperUndo.setEnabled(has && st == LoopStation.PLAYING && LOOPER.layers() > 0);
         LinearLayout row = findViewById(R.id.looperBars);
         for (int i = 0; i < row.getChildCount(); i++) {
@@ -2948,11 +2968,12 @@ public class MainActivity extends Activity {
     private void selectPage(int target) {
         if (target != CAPTURE && (counting || engine.recording())) return;
         if (page == LIBRARY && target != LIBRARY) {
-            if (search.getVisibility() == View.VISIBLE) toggleSearch();
+            if (search.hasFocus() || search.length() > 0) clearSearch();
             if (!selection.isEmpty()) clearSelection();
         }
         if (playerMore.getVisibility() == View.VISIBLE) expandPlayer(false);
         page = target;
+        if (page == LIBRARY) updateRiffProgress();
         TextView title = findViewById(R.id.pageTitle);
         title.setVisibility(page == CAPTURE ? View.GONE : View.VISIBLE);
         for (int i = 0; i < tabs.length; i++) {
@@ -2962,7 +2983,7 @@ public class MainActivity extends Activity {
             int color = active ? Look.accent(this) : Look.color(this, android.R.attr.textColorSecondary);
             tab.setTextColor(color);
             tab.setCompoundDrawableTintList(ColorStateList.valueOf(color));
-            if (active) title.setText(tab.getText());
+            if (active) title.setText(i == STUDIO ? getString(R.string.ds_studio) : tab.getText());
         }
         if (looperOn != (page == STUDIO)) setLooper(page == STUDIO);
         if (tunerOn != (page == PRACTICE)) setTuner(page == PRACTICE);
@@ -2979,7 +3000,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.panels).setVisibility(page == LIBRARY ? View.GONE : View.VISIBLE);
         findViewById(R.id.captureArea).setVisibility(page == CAPTURE ? View.VISIBLE : View.GONE);
         looperPanel.setVisibility(page == STUDIO ? View.VISIBLE : View.GONE);
-        looperChip.setVisibility(page == CAPTURE ? View.VISIBLE : View.GONE);
+        findViewById(R.id.practiceKeys).setVisibility(practice ? View.VISIBLE : View.GONE);
         countChip.setVisibility(page == CAPTURE ? View.VISIBLE : View.GONE);
         diaryText.setVisibility(practice ? View.VISIBLE : View.GONE);
         tunerPanel.setVisibility(practice && !scaleOn && !backingOn ? View.VISIBLE : View.GONE);
@@ -3451,7 +3472,7 @@ public class MainActivity extends Activity {
     /** Hlásenie po uložení; zvuk sa dá hneď zmeniť (nový riff dostane naposledy použitý). */
     void savedNotice(String saved) {
         String tone = prefs.getString("lastTone", "");
-        notice(getString(R.string.saved_n, label(saved)) + (tone.isEmpty() ? "" : " · 🎛 " + tone), getString(R.string.tone), () -> {
+        notice(getString(R.string.saved_n, label(saved)) + (tone.isEmpty() ? "" : " · " + tone), getString(R.string.tone), () -> {
             for (Riff r : riffs) {
                 if (r.name.equals(saved)) {
                     toneDialog(r);
@@ -3911,6 +3932,7 @@ public class MainActivity extends Activity {
     void showSelection() {
         boolean on = !selection.isEmpty();
         selectBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        findViewById(R.id.searchBox).setVisibility(on ? View.GONE : View.VISIBLE);
         filterRow.setVisibility(on ? View.GONE : View.VISIBLE);
         int n = selection.size();
         selectCount.setText(getResources().getQuantityString(R.plurals.selected, n, n));

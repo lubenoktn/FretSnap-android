@@ -20,7 +20,7 @@
     <string name="count_in">Count-in</string>
     <string name="count_in_on">Count-in ✓</string>
     <string name="lead_in_on">Lead-in %1$d ✓</string>
-    <string name="backing_chip">🎹 Backing</string>
+    <string name="backing_chip">Backing</string>
     <string name="drums_desc">Drums %1$s, %2$s. Long-press to choose the style.</string>
     <string name="playing">playing</string>
     <string name="stopped">off</string>
@@ -157,7 +157,7 @@
     <string name="stop_btn">■ Stop</string>
     <string name="play_btn">▶ Play</string>
     <string name="backing_playing">Playing at %1$d BPM. Tap a chord to change it. The scale shows what fits a solo – green notes belong to the chord being played.</string>
-    <string name="backing_idle">Choose a progression and key, then Play. Set the drum style and tempo by long-pressing 🥁 and ♩. The backing also fits the looper.</string>
+    <string name="backing_idle">Choose a progression and key, then Play. Hold Drums to select a style and tap BPM to change tempo. The backing also fits the looper.</string>
     <string name="backing_key">Backing key</string>
     <string name="remove">Remove</string>
     <string name="add_chord">Add chord</string>
@@ -286,9 +286,9 @@
     <string name="guide">Guide</string>
     <string name="settings">Settings</string>
     <string name="live_desc">Sound over the last 30 seconds</string>
-    <string name="tuner_button">♪\nTuner</string>
+    <string name="tuner_button">Tuner</string>
     <string name="mark_button">📍 Marker</string>
-    <string name="scale_chip">🎼 Scale</string>
+    <string name="scale_chip">Scale</string>
     <string name="a4_down">Concert A lower</string>
     <string name="a4_up">Concert A higher</string>
     <string name="scale_for_backing">🎼 Matching scale</string>
@@ -297,8 +297,8 @@
     <string name="clear_selection">Clear selection</string>
     <string name="to_test">For testing</string>
     <string name="all">All</string>
-    <string name="fav_filter">★ Favorites</string>
-    <string name="songs_filter">🎵 Songs</string>
+    <string name="fav_filter">Favorites</string>
+    <string name="songs_filter">Songs</string>
     <string name="search">Search</string>
     <string name="search_hint">Name, note, key…</string>
     <string name="close_player">Close player</string>
@@ -443,4 +443,9 @@
     <string name="ds_mute">Mute track</string>
     <string name="ds_solo">Solo track</string>
     <string name="ds_track">Track</string>
+    <string name="ds_slower">Decrease tempo</string>
+    <string name="ds_faster">Increase tempo</string>
+    <string name="ds_clear">Clear search</string>
+    <string name="ds_metro">Metronome</string>
+    <string name="ds_history">Save the last 30 seconds</string>
 </resources>

@@ -27,6 +27,7 @@
                 android:drawableLeft="@drawable/ds_brand"
                 android:drawablePadding="6dp"
                 android:gravity="center_vertical"
+                android:textColor="?android:attr/textColorPrimary"
                 android:text="FretSnap"
                 android:textSize="22sp" />
 
@@ -61,6 +62,8 @@
 
         <TextView
             android:id="@+id/pageTitle"
+            android:textColor="?android:attr/textColorPrimary"
+            android:fontFamily="sans-serif-medium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="28sp"
@@ -101,6 +104,8 @@
 
                     <TextView
                         android:id="@+id/recClock"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:fontFamily="sans-serif-medium"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
@@ -161,10 +166,15 @@
 
                         <Button
                             android:id="@+id/retro"
+                            android:drawableTop="@drawable/ds_history"
+                            android:drawableTint="?android:attr/textColorPrimary"
+                            android:paddingTop="13dp"
+                            android:paddingBottom="10dp"
+                            android:drawablePadding="3dp"
                             android:layout_width="72dp"
                             android:layout_height="72dp"
                             android:background="@drawable/bg_circle"
-                            android:text="⟲\n30 s"
+                            android:contentDescription="@string/ds_history"
                             android:textAllCaps="false"
                             android:textSize="13sp" />
 
@@ -182,6 +192,11 @@
 
                         <Button
                             android:id="@+id/tunerButton"
+                            android:drawableTop="@drawable/ds_practice"
+                            android:drawableTint="?android:attr/textColorPrimary"
+                            android:paddingTop="13dp"
+                            android:paddingBottom="10dp"
+                            android:drawablePadding="3dp"
                             android:layout_width="72dp"
                             android:layout_height="72dp"
                             android:background="@drawable/bg_circle"
@@ -210,129 +225,6 @@
                         android:visibility="gone" />
 
                 </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/tools"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/metroChip"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_chip"
-                        android:gravity="center"
-                        android:paddingLeft="3dp"
-                        android:paddingRight="3dp"
-                        android:autoSizeTextType="uniform"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeMaxTextSize="15sp"
-                        android:maxLines="2" />
-
-                    <TextView
-                        android:id="@+id/drumChip"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="48dp"
-                        android:layout_marginLeft="10dp"
-                        android:background="@drawable/bg_chip"
-                        android:gravity="center"
-                        android:paddingLeft="3dp"
-                        android:paddingRight="3dp"
-                        android:autoSizeTextType="uniform"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeMaxTextSize="15sp"
-                        android:maxLines="2" />
-
-                    <TextView
-                        android:id="@+id/countChip"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="48dp"
-                        android:layout_marginLeft="10dp"
-                        android:background="@drawable/bg_chip"
-                        android:gravity="center"
-                        android:paddingLeft="3dp"
-                        android:paddingRight="3dp"
-                        android:text="@string/count_in"
-                        android:autoSizeTextType="uniform"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeMaxTextSize="15sp"
-                        android:maxLines="2" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/looperChip"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_chip"
-                        android:gravity="center"
-                        android:paddingLeft="3dp"
-                        android:paddingRight="3dp"
-                        android:text="🔁 Looper"
-                        android:autoSizeTextType="uniform"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeMaxTextSize="15sp"
-                        android:maxLines="2" />
-
-                    <TextView
-                        android:id="@+id/scaleChip"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="48dp"
-                        android:layout_marginLeft="10dp"
-                        android:background="@drawable/bg_chip"
-                        android:gravity="center"
-                        android:paddingLeft="3dp"
-                        android:paddingRight="3dp"
-                        android:text="@string/scale_chip"
-                        android:autoSizeTextType="uniform"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeMaxTextSize="15sp"
-                        android:maxLines="2" />
-
-                    <TextView
-                        android:id="@+id/backingChip"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="48dp"
-                        android:layout_marginLeft="10dp"
-                        android:background="@drawable/bg_chip"
-                        android:gravity="center"
-                        android:paddingLeft="3dp"
-                        android:paddingRight="3dp"
-                        android:text="@string/backing_chip"
-                        android:autoSizeTextType="uniform"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeMaxTextSize="15sp"
-                        android:maxLines="2" />
-                </LinearLayout>
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/diaryText"
-                    android:layout_width="match_parent"
-                    android:layout_height="36dp"
-                    android:gravity="center"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="13sp" />
 
                 <LinearLayout
                     android:id="@+id/tunerPanel"
@@ -366,7 +258,7 @@
                     <sk.lubeno.riffy.TunerView
                         android:id="@+id/tunerView"
                         android:layout_width="match_parent"
-                        android:layout_height="160dp" />
+                        android:layout_height="200dp" />
 
                     <TextView
                         android:id="@+id/tunerText"
@@ -412,6 +304,88 @@
                             android:text="+" />
                     </LinearLayout>
                 </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tools"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_panel"
+                        android:gravity="center_vertical"
+                        android:padding="6dp">
+                        <TextView
+                            android:id="@+id/metroChip"
+                            style="@style/TempoKey"
+                            android:background="@drawable/bg_chip"
+                            android:drawableTop="@drawable/ds_metro"
+                            android:paddingTop="12dp" />
+                        <TextView
+                            android:id="@+id/slower"
+                            style="@style/TempoKey"
+                            android:contentDescription="@string/ds_slower"
+                            android:text="−" />
+                        <TextView
+                            android:id="@+id/tempoDisplay"
+                            style="@style/ToolKey"
+                            android:paddingHorizontal="0dp"
+                            android:textStyle="bold"
+                            android:textSize="17sp" />
+                        <TextView
+                            android:id="@+id/faster"
+                            style="@style/TempoKey"
+                            android:contentDescription="@string/ds_faster"
+                            android:text="+" />
+                        <TextView
+                            android:id="@+id/metroPlay"
+                            style="@style/TempoKey"
+                            android:textSize="20sp"
+                            android:textColor="?android:attr/colorAccent" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp">
+                        <TextView
+                            android:id="@+id/drumChip"
+                            style="@style/ToolKey"
+                            android:drawableStart="@drawable/ds_drums" />
+                        <TextView
+                            android:id="@+id/countChip"
+                            style="@style/ToolKey"
+                            android:layout_marginStart="8dp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/practiceKeys"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp">
+                        <TextView
+                            android:id="@+id/scaleChip"
+                            style="@style/ToolKey"
+                            android:drawableStart="@drawable/ds_scale"
+                            android:text="@string/scale_chip" />
+                        <TextView
+                            android:id="@+id/backingChip"
+                            style="@style/ToolKey"
+                            android:layout_marginStart="8dp"
+                            android:drawableStart="@drawable/ds_keys"
+                            android:text="@string/backing_chip" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/diaryText"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:gravity="center"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="13sp" />
 
                 <LinearLayout
                     android:id="@+id/backingPanel"
@@ -564,16 +538,16 @@
                     android:padding="10dp"
                     android:visibility="gone">
 
+                    <sk.lubeno.riffy.LoopView
+                        android:id="@+id/loopView"
+                        android:layout_width="match_parent"
+                        android:layout_height="136dp" />
+
                     <LinearLayout
                         android:id="@+id/tracks"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
-
-                    <sk.lubeno.riffy.LoopView
-                        android:id="@+id/loopView"
-                        android:layout_width="match_parent"
-                        android:layout_height="96dp" />
 
                     <TextView
                         android:id="@+id/looperText"
@@ -606,6 +580,10 @@
 
                         <Button
                             android:id="@+id/looperMain"
+                            android:backgroundTint="#D72931"
+                            android:textColor="#FFFFFF"
+                            android:textStyle="bold"
+                            android:minHeight="54dp"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="2"
@@ -712,6 +690,38 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/searchBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_panel"
+                android:focusableInTouchMode="true"
+                android:gravity="center_vertical">
+                <EditText
+                    android:id="@+id/search"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:background="@null"
+                    android:drawableStart="@drawable/ds_search"
+                    android:drawablePadding="10dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="4dp"
+                    android:hint="@string/search_hint"
+                    android:imeOptions="actionSearch"
+                    android:importantForAutofill="no"
+                    android:textSize="15sp"
+                    android:inputType="text" />
+                <TextView
+                    android:id="@+id/searchButton"
+                    style="@style/TempoKey"
+                    android:visibility="gone"
+                    android:contentDescription="@string/ds_clear"
+                    android:text="×" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/filterRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -720,60 +730,40 @@
 
                 <TextView
                     android:id="@+id/filterAll"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="42dp"
                     android:background="@drawable/bg_chip_on"
                     android:gravity="center"
-                    android:paddingLeft="7dp"
-                    android:paddingRight="7dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
                     android:text="@string/all" />
 
                 <TextView
                     android:id="@+id/filterFav"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="42dp"
                     android:layout_marginLeft="8dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
-                    android:paddingLeft="7dp"
-                    android:paddingRight="7dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
                     android:text="@string/fav_filter" />
 
                 <TextView
                     android:id="@+id/filterSongs"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="42dp"
                     android:layout_marginLeft="8dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
-                    android:paddingLeft="7dp"
-                    android:paddingRight="7dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
                     android:text="@string/songs_filter" />
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/searchButton"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:contentDescription="@string/search"
-                    android:gravity="center"
-                    android:text="🔍"
-                    android:textSize="18sp" />
             </LinearLayout>
-
-            <EditText
-                android:id="@+id/search"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/search_hint"
-                android:imeOptions="actionSearch"
-                android:importantForAutofill="no"
-                android:inputType="text"
-                android:visibility="gone" />
 
             <ListView
                 android:id="@+id/list"

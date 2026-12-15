@@ -23,8 +23,8 @@ public class LiveWaveView extends View {
 
     public LiveWaveView(Context c, AttributeSet a) {
         super(c, a);
-        accent = Look.accent(c);
-        text.setColor(0xFF949AA3);
+        accent = 0xFFFF5348;
+        text.setColor(Look.color(c, android.R.attr.textColorSecondary));
         text.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
         paint.setStrokeCap(Paint.Cap.ROUND);
     }
@@ -67,7 +67,7 @@ public class LiveWaveView extends View {
             if (age > span) break;
             float x = w - age * w / span;
             float half = Math.max(density, values[i] * (mid - text.getTextSize() - 12 * density));
-            paint.setColor(rec[i] ? 0xFFE53935 : accent);
+            paint.setColor(rec[i] ? 0xFFD82330 : accent);
             paint.setAlpha(rec[i] ? 255 : (int) (110 + 145 * (1 - age / (float) span)));
             c.drawLine(x, mid - half, x, mid + half, paint);
         }

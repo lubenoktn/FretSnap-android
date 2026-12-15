@@ -43,6 +43,8 @@ public class LoopView extends View {
     protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight(), d = getResources().getDisplayMetrics().density;
         float gap = 4 * d, top = h * 0.35f, bottom = h - 4 * d;
+        paint.setFakeBoldText(false);
+        paint.setTextSize(13 * d);
         float barW = (w - gap * (bars - 1)) / bars;
         int color = recording ? 0xFFE53935 : accent;
         for (int b = 0; b < bars; b++) {
@@ -59,11 +61,13 @@ public class LoopView extends View {
                 r.set(x0, top, x0 + barW * fill, bottom);
                 c.drawRoundRect(r, 6 * d, 6 * d, paint);
             }
-            paint.setColor(0x55808080);
+            paint.setColor(Look.alpha(fg, 180));
+            c.drawText(String.valueOf(b + 1), x0 + barW / 2, top + 18 * d, paint);
+            paint.setColor(Look.alpha(fg, 75));
             paint.setStrokeWidth(d);
             for (int k = 1; k < beats; k++) {
                 float x = x0 + barW * k / beats;
-                c.drawLine(x, top + 8 * d, x, bottom - 8 * d, paint);
+                c.drawLine(x, top + 26 * d, x, bottom - 8 * d, paint);
             }
         }
         if (position >= 0) {
@@ -74,7 +78,7 @@ public class LoopView extends View {
             c.drawLine(x, top - 4 * d, x, bottom + 2 * d, paint);
         }
         paint.setStyle(Paint.Style.FILL);
-        paint.setTextSize(top * 0.62f);
+        paint.setTextSize(Math.min(22 * d, top * 0.62f));
         paint.setFakeBoldText(true);
         String text;
         if (waiting) {
@@ -89,6 +93,8 @@ public class LoopView extends View {
             text = layers == 0 ? getContext().getString(R.string.loop_bars, getResources().getQuantityString(R.plurals.bars, bars, bars))
                     : getResources().getQuantityString(R.plurals.layers, layers, layers);
         }
+        float width = paint.measureText(text);
+        if (width > w && w > 0) paint.setTextSize(paint.getTextSize() * w / width);
         c.drawText(text, w / 2, top * 0.75f, paint);
         paint.setFakeBoldText(false);
     }
