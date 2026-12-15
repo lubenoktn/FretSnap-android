@@ -459,4 +459,7 @@
     <string name="ds_metro">Metronóm</string>
     <string name="ds_history">Uložiť posledných 30 sekúnd</string>
     <string name="band">Kapela</string>
+    <string name="band_loading">Pripravujem nástroje…</string>
+    <string name="band_locked">Pred zmenou štýlu Kapely Pro ukončite a vymažte slučku.</string>
+    <string name="band_meter">Kapela Pro používa 4/4. Pri inom takte hrá základný sprievod.</string>
 </resources>

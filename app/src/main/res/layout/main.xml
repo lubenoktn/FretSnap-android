@@ -397,6 +397,17 @@
                     android:padding="10dp"
                     android:visibility="gone">
 
+                    <TextView
+                        android:id="@+id/proPreset"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="50dp"
+                        android:gravity="center"
+                        android:background="@drawable/bg_chip_on"
+                        android:layout_marginBottom="8dp"
+                        android:textStyle="bold"
+                        android:textSize="17sp" />
+
                     <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -435,12 +446,6 @@
                             android:orientation="horizontal" />
                     </HorizontalScrollView>
 
-                    <LinearLayout
-                        android:id="@+id/mixer"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-
                     <TextView
                         android:id="@+id/backText"
                         android:layout_width="match_parent"
@@ -472,6 +477,13 @@
                             android:text="@string/scale_for_backing"
                             android:textAllCaps="false" />
                     </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/mixer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
                 </LinearLayout>
 
                 <LinearLayout

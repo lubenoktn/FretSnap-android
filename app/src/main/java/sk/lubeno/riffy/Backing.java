@@ -9,7 +9,15 @@ import java.util.Map;
  */
 final class Backing {
     static final int MAJOR = 0, MINOR = 1, SEVENTH = 2;
-    static final String[] SUFFIX = {"", "m", "7"};
+    static final int MIN7 = 3, MAJ7 = 4, NINE = 5, HALF_DIM = 6, THIRD_BASS = 7;
+    static final String[] SUFFIX = {"", "m", "7", "m7", "maj7", "9", "m7♭5", ""};
+    private static final String CODES = "Mm7jJ9h/";
+    static final int[][] INTERVALS = {
+            {0,4,7}, {0,3,7}, {0,4,7,10}, {0,3,7,10}, {0,4,7,11},
+            {0,4,7,10,14}, {0,3,6,10}, {0,4,7}
+    };
+    BandPro pro;
+    volatile float[] feel = {0.65f, 0.6f, 0.7f, 0f};
 
     /** Hotové postupy: názov a akordy ako {posun od tóniky, druh}; pri blues je akord na takt. */
     static String[] PRESETS = {"I–V–vi–IV (pop)", "vi–IV–I–V (balada)", "I–♭VII–IV (rock)",
@@ -32,7 +40,7 @@ final class Backing {
     final int[] roots, kinds;
     final int barsPerChord;
     final boolean bass, keys;
-    // One immutable snapshot per mixer change. Order: kit, bass, piano, guitar.
+    // One immutable snapshot per mixer change. Order: kit, bass, piano, guitar, optional percussion and organ.
     volatile float[] levels = {1, 1, 1, 0};
     private static final Map<Integer, short[]> GUITAR = new HashMap<>();
 
@@ -79,23 +87,20 @@ final class Backing {
     }
 
     static String name(int root, int kind) {
-        return Scales.name(root) + SUFFIX[kind];
+        return Scales.name(root) + (kind == THIRD_BASS ? "/" + Scales.name(root + 4) : SUFFIX[kind]);
     }
 
     /** Tóny akordu (triedy). */
     static boolean[] tones(int root, int kind) {
         boolean[] t = new boolean[12];
-        t[root] = true;
-        t[Math.floorMod(root + (kind == MINOR ? 3 : 4), 12)] = true;
-        t[Math.floorMod(root + 7, 12)] = true;
-        if (kind == SEVENTH) t[Math.floorMod(root + 10, 12)] = true;
+        for (int step : INTERVALS[kind]) t[(root + step) % 12] = true;
         return t;
     }
 
     /** Postup ako text na uloženie: „0M,7M,9m,5M“. */
     static String encode(int[][] chords) {
         StringBuilder b = new StringBuilder();
-        for (int[] c : chords) b.append(b.length() == 0 ? "" : ",").append(c[0]).append("Mm7".charAt(c[1]));
+        for (int[] c : chords) b.append(b.length() == 0 ? "" : ",").append(c[0]).append(CODES.charAt(c[1]));
         return b.toString();
     }
 
@@ -105,7 +110,7 @@ final class Backing {
         int[][] out = new int[parts.length][];
         for (int i = 0; i < parts.length; i++) {
             String p = parts[i].trim();
-            out[i] = new int[]{Integer.parseInt(p.substring(0, p.length() - 1)), "Mm7".indexOf(p.charAt(p.length() - 1))};
+            out[i] = new int[]{Integer.parseInt(p.substring(0, p.length() - 1)), CODES.indexOf(p.charAt(p.length() - 1))};
         }
         return out;
     }
@@ -226,7 +231,8 @@ final class Backing {
     /** Tóny akordu pre klávesy okolo stredného C (C4 = 60). */
     static int[] voicing(int root, int kind) {
         int r = 55 + Math.floorMod(root - 55, 12);
-        int third = r + (kind == MINOR ? 3 : 4), fifth = r + 7;
-        return kind == SEVENTH ? new int[]{r, third, fifth, r + 10} : new int[]{r, third, fifth};
+        int[] notes = INTERVALS[kind].clone();
+        for (int i = 0; i < notes.length; i++) notes[i] += r;
+        return notes;
     }
 }

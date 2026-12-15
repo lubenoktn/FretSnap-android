@@ -88,59 +88,119 @@ final class MusicTools {
         return v;
     }
 
-    float[] levels() {
-        float[] out = new float[4];
-        for (int i = 0; i < 4; i++) {
-            if (!prefs.getBoolean("muteBand" + i, false))
-                out[i] = prefs.getInt("gainBand" + i, i == 3 ? 55 : 85) / 100f;
+    private final TextView[] mute = new TextView[6], solo = new TextView[6];
+    private final SeekBar[] levels = new SeekBar[6], feel = new SeekBar[4];
+    private final LinearLayout[] channels = new LinearLayout[6];
+    private LinearLayout expression;
+    private int soloMask;
+
+    private void pickPreset() {
+        String[] list = new String[BandPro.ALL.length];
+        for (int i = 0; i < list.length; i++) {
+            BandPro.Preset p = BandPro.ALL[i];
+            list[i] = p.name + "   ·   " + Scales.key(p.key, p.scale != 1) + "   ·   " + p.bpm;
         }
-        return out;
+        new android.app.AlertDialog.Builder(a).setTitle(tr("Kapela Pro", "Band Pro"))
+                .setItems(list, (d, i) -> a.chooseBand(i)).show();
+    }
+
+    void showPreset() {
+        int i = prefs.getInt("bandPro", -1);
+        TextView select = a.findViewById(R.id.proPreset);
+        select.setText((i < 0 ? tr("Kapela Pro · 12 štýlov", "Band Pro · 12 styles") : BandPro.ALL[i].name) + "  ▾");
+        channels[4].setVisibility(i < 0 ? View.GONE : View.VISIBLE);
+        channels[5].setVisibility(i < 0 ? View.GONE : View.VISIBLE);
+        expression.setVisibility(i < 0 ? View.GONE : View.VISIBLE);
+        if (i < 0) soloMask &= 15;
+        feel[3].setProgress(prefs.getInt("feel3", 0));
+        updateMix();
+    }
+
+    void applyMix(Backing band) {
+        float[] gains = new float[6];
+        for (int i = 0; i < gains.length; i++) {
+            if (audible(i)) gains[i] = levels[i].getProgress() / 100f;
+        }
+        band.levels = gains;
+        band.feel = new float[]{feel[0].getProgress()/100f, feel[1].getProgress()/100f,
+                feel[2].getProgress()/100f, feel[3].getProgress()/100f};
+    }
+
+    private boolean audible(int i) {
+        return !prefs.getBoolean("muteBand" + i, false) && (soloMask == 0 || (soloMask & (1 << i)) != 0);
     }
 
     private void updateMix() {
+        for (int i = 0; i < levels.length; i++) {
+            highlight(mute[i], prefs.getBoolean("muteBand" + i, false));
+            highlight(solo[i], (soloMask & (1 << i)) != 0);
+            levels[i].setAlpha(audible(i) ? 1f : 0.4f);
+        }
         Backing band = DRUMS.backing;
-        if (band != null) band.levels = levels();
+        if (band != null) applyMix(band);
+    }
+
+    private void highlight(TextView key, boolean active) {
+        key.setSelected(active);
+        key.setBackgroundResource(active ? R.drawable.bg_chip_on : R.drawable.bg_chip);
+    }
+
+    private SeekBar slider(LinearLayout line, String label, String key, int initial, int width) {
+        text(line, label, 13).setLayoutParams(new LinearLayout.LayoutParams(dp(width), -2));
+        SeekBar bar = new SeekBar(a);
+        bar.setMax(100);
+        bar.setProgress(prefs.getInt(key, initial));
+        bar.setContentDescription(label);
+        line.addView(bar, new LinearLayout.LayoutParams(0, dp(48), 1));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {
+                prefs.edit().putInt(key, s.getProgress()).apply();
+            }
+            public void onProgressChanged(SeekBar s, int progress, boolean user) {
+                if (user && DRUMS.backing != null) applyMix(DRUMS.backing);
+            }
+        });
+        return bar;
     }
 
     private void setupMixer() {
+        a.findViewById(R.id.proPreset).setOnClickListener(v -> pickPreset());
         LinearLayout mixer = a.findViewById(R.id.mixer);
         text(mixer, tr("Mixér", "Mixer"), 20);
-        String[] names = {tr("Bicie", "Drums"), tr("Basa", "Bass"), tr("Klavír", "Piano"), tr("Gitara", "Guitar")};
+        String[] names = {tr("Bicie", "Drums"), tr("Basa", "Bass"), tr("Klavír", "Piano"),
+                tr("Gitara", "Guitar"), tr("Perkusie", "Percussion"), "Organ"};
+        int[] initial = {85, 85, 75, 65, 75, 55};
         for (int i = 0; i < names.length; i++) {
             int channel = i;
-            LinearLayout line = row(mixer);
-            String mute = "muteBand" + i, gain = "gainBand" + i;
-            text(line, names[i], 14).setLayoutParams(new LinearLayout.LayoutParams(dp(65), -2));
-            SeekBar fader = new SeekBar(a);
-            fader.setMax(100);
-            fader.setProgress(prefs.getInt(gain, i == 3 ? 55 : 85));
-            fader.setContentDescription(names[i]);
-            line.addView(fader, new LinearLayout.LayoutParams(0, dp(48), 1));
-            fader.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                public void onStartTrackingTouch(SeekBar s) {}
-                public void onStopTrackingTouch(SeekBar s) {}
-                public void onProgressChanged(SeekBar s, int progress, boolean user) {
-                    if (!user) return;
-                    prefs.edit().putInt(gain, progress).apply();
-                    updateMix();
-                }
+            LinearLayout line = channels[i] = row(mixer);
+            String key = "muteBand" + i;
+            levels[i] = slider(line, names[i], "gainBand" + i, initial[i], 70);
+            mute[i] = text(line, "M", 15);
+            solo[i] = text(line, "S", 15);
+            mute[i].setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(44)));
+            solo[i].setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(44)));
+            mute[i].setContentDescription(tr("Stíšiť ", "Mute ") + names[i]);
+            solo[i].setContentDescription("Solo " + names[i]);
+            mute[i].setOnClickListener(v -> {
+                prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply();
+                soloMask &= ~(1 << channel);
+                updateMix();
             });
-            TextView m = text(line, "M", 16);
-            m.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(44)));
-            m.setContentDescription(tr("Stíšiť ", "Mute ") + names[channel]);
-            Runnable refresh = () -> {
-                boolean muted = prefs.getBoolean(mute, false);
-                m.setSelected(muted);
-                m.setBackgroundResource(muted ? R.drawable.bg_chip_on : R.drawable.bg_chip);
-                fader.setAlpha(muted ? 0.4f : 1f);
-            };
-            refresh.run();
-            m.setOnClickListener(v -> {
-                prefs.edit().putBoolean(mute, !prefs.getBoolean(mute, false)).apply();
-                refresh.run();
+            solo[i].setOnClickListener(v -> {
+                soloMask ^= 1 << channel;
+                prefs.edit().putBoolean(key, false).apply();
                 updateMix();
             });
         }
+        expression = new LinearLayout(a);
+        expression.setOrientation(LinearLayout.VERTICAL);
+        mixer.addView(expression, -1, -2);
+        String[] labels = {tr("Dynamika", "Dynamics"), tr("Humanizácia", "Humanize"), tr("Variácie", "Variations"), "Swing"};
+        int[] defaults = {65, 60, 70, 0};
+        for (int i = 0; i < labels.length; i++)
+            feel[i] = slider(row(expression), labels[i], "feel" + i, defaults[i], 96);
+        showPreset();
     }
 
     void configure(int[] tuning, int tonic, int scale, int position) {

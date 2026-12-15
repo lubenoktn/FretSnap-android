@@ -449,4 +449,7 @@
     <string name="ds_metro">Metronome</string>
     <string name="ds_history">Save the last 30 seconds</string>
     <string name="band">Band</string>
+    <string name="band_loading">Preparing instruments…</string>
+    <string name="band_locked">Finish and clear the loop before changing Band Pro presets.</string>
+    <string name="band_meter">Band Pro uses 4/4. Other meters use basic accompaniment.</string>
 </resources>

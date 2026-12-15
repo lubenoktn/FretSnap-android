@@ -626,6 +626,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         music.pause();
         backingRequest++;
+        bandLoading = false;
         resumed = false;
         ui.removeCallbacks(looperTick);
         // Počas nahrávania beží vstup ďalej aj pri zhasnutej obrazovke (RecordingService).
@@ -1334,6 +1335,11 @@ public class MainActivity extends Activity {
             int style = i;
             b.setOnCheckedChangeListener((x, on) -> {
                 if (!on) return;
+                if (prefs.getInt("bandPro", -1) >= 0 && Drums.PATTERNS[style].beats != 4) {
+                    prefs.edit().putInt("bandPro", -1).apply();
+                    backingChanged();
+                    notice(getString(R.string.band_meter), null, null);
+                }
                 prefs.edit().putInt("drumStyle", style).apply();
                 if (!DRUMS.following()) DRUMS.style = style;
                 if (backingOn) showBacking();
@@ -2300,6 +2306,11 @@ public class MainActivity extends Activity {
     }
 
     void play(Riff r) {
+        if (bandLoading) {
+            bandLoading = false;
+            backingRequest++;
+            showBacking();
+        }
         if (r.id == playing) {
             togglePause();
             return;
@@ -3042,13 +3053,18 @@ public class MainActivity extends Activity {
     MusicTools music;
     boolean backingOn;
     private int backingRequest;
+    private boolean bandLoading;
     final Runnable backingTick = this::backingTick;
 
     void setupBacking() {
         findViewById(R.id.backingChip).setOnClickListener(v -> selectPage(BAND));
         findViewById(R.id.backPlay).setOnClickListener(v -> backingPlay());
         findViewById(R.id.backScale).setOnClickListener(v -> {
-            setScale(prefs.getInt("backKey", 9), prefs.getBoolean("backMinor", true) ? Scales.MINOR_PENTA : Scales.MAJOR_PENTA);
+            int index = prefs.getInt("bandPro", -1);
+            int scale = prefs.getBoolean("backMinor", true) ? Scales.MINOR_PENTA : Scales.MAJOR_PENTA;
+            if (index >= 0 && prefs.getBoolean("backMinor", true) == (BandPro.ALL[index].scale != 1))
+                scale = BandPro.ALL[index].scale;
+            setScale(prefs.getInt("backKey", 9), scale);
             setScalePanel(true);
         });
     }
@@ -3059,22 +3075,39 @@ public class MainActivity extends Activity {
 
     Backing buildBacking() {
         Backing band = new Backing(prefs.getInt("backKey", 9), progression(), prefs.getInt("backBars", 1), true, true);
-        band.levels = music.levels();
+        int pro = prefs.getInt("bandPro", -1);
+        if (pro >= 0) band.pro = new BandPro(pro, band);
+        music.applyMix(band);
         return band;
     }
 
     /** Zmena počas hrania platí hneď. */
     void backingChanged() {
+        if (bandLoading) {
+            bandLoading = false;
+            backingPlay();
+            return;
+        }
         if (DRUMS.backing != null) {
             Backing b = buildBacking();
-            IO.execute(() -> prewarm(b));
-            DRUMS.backing = b;
+            int request = ++backingRequest;
+            IO.execute(() -> {
+                prewarm(b);
+                ui.post(() -> {
+                    if (resumed && request == backingRequest && DRUMS.backing != null) {
+                        music.applyMix(b);
+                        DRUMS.backing = b;
+                        showBacking();
+                    }
+                });
+            });
         }
         showBacking();
     }
 
     /** Zvuky basy a kláves sa pripravia vopred, aby sa pri prvom akorde nezasekol zvuk. */
     static void prewarm(Backing b) {
+        if (b.pro != null) BandPro.prepare(b);
         for (int i = 0; i < b.roots.length; i++) {
             Backing.bass(Backing.bassMidi(b.roots[i]));
             for (int m : Backing.voicing(b.roots[i], b.kinds[i])) {
@@ -3086,6 +3119,11 @@ public class MainActivity extends Activity {
 
     void backingPlay() {
         int request = ++backingRequest;
+        if (bandLoading) {
+            bandLoading = false;
+            showBacking();
+            return;
+        }
         if (DRUMS.backing != null) {
             DRUMS.backing = null;
             if (!LOOPER.hasLoop() && LOOPER.state() == LoopStation.EMPTY) DRUMS.stop();
@@ -3094,10 +3132,14 @@ public class MainActivity extends Activity {
             return;
         }
         Backing b = buildBacking();
+        bandLoading = true;
+        showBacking();
         IO.execute(() -> {
+            Drums.load(getApplicationContext());
             prewarm(b);
             ui.post(() -> {
                 if (request != backingRequest || !resumed) return;
+                bandLoading = false;
                 boolean free = DRUMS.running() && !DRUMS.following();
                 if (!free) {
                     stopPlaying();
@@ -3107,24 +3149,44 @@ public class MainActivity extends Activity {
                 } else if (DRUMS.mode != Drums.DRUMS && !LOOPER.hasLoop()) {
                     DRUMS.mode = Drums.DRUMS;
                 }
-                DRUMS.backing = buildBacking();
+                music.applyMix(b);
+                DRUMS.backing = b;
                 showBacking();
                 showTools();
             });
         });
     }
 
+    void chooseBand(int index) {
+        if (LOOPER.hasLoop() || LOOPER.state() != LoopStation.EMPTY) {
+            notice(getString(R.string.band_locked), null, null);
+            return;
+        }
+        BandPro.Preset p = BandPro.ALL[index];
+        boolean restart = DRUMS.backing != null || bandLoading;
+        if (restart) backingPlay();
+        prefs.edit().putInt("bandPro", index).putInt("backPreset", -1)
+                .putInt("backKey", p.key).putBoolean("backMinor", p.scale != 1)
+                .putString("backProg", p.progression).putInt("backBars", 1)
+                .putInt("drumStyle", p.kit).putInt("feel3", p.swing).apply();
+        if (!DRUMS.following()) DRUMS.style = p.kit;
+        setBpm(p.bpm);
+        showBacking();
+        if (restart) backingPlay();
+    }
+
     void showBacking() {
         int key = prefs.getInt("backKey", 9);
         boolean minor = prefs.getBoolean("backMinor", true);
         int preset = prefs.getInt("backPreset", 4);
+        music.showPreset();
         LinearLayout presets = findViewById(R.id.backPresets);
         presets.removeAllViews();
         presets.addView(chip(getString(R.string.key_chip, keyName(key, minor)), false, this::backingKeyDialog));
         for (int i = 0; i < Backing.PRESETS.length; i++) {
             int index = i;
             presets.addView(chip(Backing.PRESETS[i], i == preset, () -> {
-                prefs.edit().putInt("backPreset", index).putString("backProg", Backing.encode(Backing.PRESET_CHORDS[index]))
+                prefs.edit().putInt("bandPro", -1).putInt("backPreset", index).putString("backProg", Backing.encode(Backing.PRESET_CHORDS[index]))
                         .putBoolean("backMinor", Backing.PRESET_MINOR[index])
                         .putInt("backBars", index == 3 ? 1 : prefs.getInt("backBars", 1)).apply();
                 backingChanged();
@@ -3154,8 +3216,10 @@ public class MainActivity extends Activity {
         }));
 
         boolean playing = DRUMS.backing != null;
-        ((Button) findViewById(R.id.backPlay)).setText(playing ? R.string.stop_btn : R.string.play_btn);
-        ((TextView) findViewById(R.id.backText)).setText(playing ? getString(R.string.backing_playing, bpm)
+        ((Button) findViewById(R.id.backPlay)).setText(bandLoading ? R.string.cancel
+                : playing ? R.string.stop_btn : R.string.play_btn);
+        ((TextView) findViewById(R.id.backText)).setText(bandLoading ? getString(R.string.band_loading)
+                : playing ? getString(R.string.backing_playing, bpm)
                 : getString(R.string.backing_idle));
         backingTick();
     }
@@ -3204,7 +3268,19 @@ public class MainActivity extends Activity {
     /** Zmena akordu v postupe (index -1 = pridať na koniec). */
     void editChord(int index) {
         int key = prefs.getInt("backKey", 9);
-        int[][] options = Backing.diatonic(prefs.getBoolean("backMinor", true));
+        List<int[]> options = new ArrayList<>();
+        for (int[] chord : Backing.diatonic(prefs.getBoolean("backMinor", true))) {
+            options.add(chord);
+            if (chord[1] == Backing.MINOR) options.add(new int[]{chord[0], Backing.MIN7});
+            if (chord[1] == Backing.MAJOR) {
+                options.add(new int[]{chord[0], Backing.MAJ7});
+                options.add(new int[]{chord[0], Backing.THIRD_BASS});
+            }
+            if (chord[1] != Backing.SEVENTH) {
+                options.add(new int[]{chord[0], Backing.NINE});
+                options.add(new int[]{chord[0], Backing.HALF_DIM});
+            }
+        }
         List<String> names = new ArrayList<>();
         for (int[] o : options) names.add(Backing.name(Math.floorMod(key + o[0], 12), o[1]));
         if (index >= 0) names.add(getString(R.string.remove));
@@ -3212,12 +3288,12 @@ public class MainActivity extends Activity {
                 .setTitle(index < 0 ? R.string.add_chord : R.string.change_chord)
                 .setItems(names.toArray(new String[0]), (x, which) -> {
                     List<int[]> prog = new ArrayList<>(java.util.Arrays.asList(progression()));
-                    if (which >= options.length) {
+                    if (which >= options.size()) {
                         if (prog.size() > 1) prog.remove(index);
                     } else if (index < 0) {
-                        prog.add(options[which]);
+                        prog.add(options.get(which));
                     } else {
-                        prog.set(index, options[which]);
+                        prog.set(index, options.get(which));
                     }
                     prefs.edit().putString("backProg", Backing.encode(prog.toArray(new int[0][]))).putInt("backPreset", -1).apply();
                     backingChanged();

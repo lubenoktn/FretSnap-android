@@ -212,12 +212,12 @@ final class Drums {
         /** Od prvej doby už nič nehrá (metronóm len na odpočet). */
         volatile boolean silentFromStart;
         private long next;
-        private int lastStyle = -1, lastMode = -1;
-        private final short[][] voice = new short[24][];
-        private final int[] voicePos = new int[24], voiceSound = new int[24];
-        private final float[] voiceGain = new float[24];
+        private int lastStyle = -1, lastMode = -1, lastDivision;
+        private final short[][] voice = new short[44][];
+        private final int[] voicePos = new int[voice.length], voiceSound = new int[voice.length];
+        private final float[] voiceGain = new float[voice.length];
         /** Pri doznievaní (utlmenie novým úderom) ubúda hlasitosť o toľko za vzorku; 0 = doznieva prirodzene. */
-        private final float[] voiceFade = new float[24];
+        private final float[] voiceFade = new float[voice.length];
 
         Sequencer(short[][] kit) {
             this.kit = kit;
@@ -233,7 +233,8 @@ final class Drums {
         }
 
         int perBeat() {
-            return mode == DRUMS ? current().perBeat : 1;
+            if (mode == DRUMS) return current().perBeat;
+            return backing != null && backing.pro != null ? 4 : 1;
         }
 
         /** Skok na danú dobu (začiatok, odpočet, posun prehrávania). */
@@ -242,6 +243,7 @@ final class Drums {
             lastStyle = style;
             lastMode = mode;
             int p = perBeat();
+            lastDivision = p;
             long n = (long) Math.floor(toBeat * p);
             while (time(n) < toBeat - 1e-9) n++;
             next = n;
@@ -251,6 +253,8 @@ final class Drums {
         double time(long n) {
             int p = perBeat();
             float swing = mode == DRUMS && p == 4 ? current().swing : 0;
+            Backing b = backing;
+            if (b != null && b.pro != null && p == 4) swing = b.feel[3] * 0.67f;
             return n / (double) p + (p == 4 && Math.floorMod(n, 4) == 2 ? swing * 0.25 : 0);
         }
 
@@ -285,17 +289,29 @@ final class Drums {
             if (mode == OFF || mode == CLICK) {
                 // Pri rozbehu cvaká metronóm tichšie, aby odpočet v poslednom takte vynikol.
                 float loud = bar < 0 && countIn ? 0.55f : 1f;
-                if (mode == CLICK) play(step == 0 ? CLICK_HI : CLICK_LO, loud);
+                if (mode == CLICK && step % p == 0) play(step == 0 ? CLICK_HI : CLICK_LO, loud);
                 if (bk != null) accompany(bk, bar, step, p, false, false);
                 return;
             }
             Bar b = barFor(bar);
             for (int i = 0; i < STICK; i++) {
                 float v = b.hits[i][step];
+                if (bk != null && bk.pro != null && bk.pro.id < 6 && p == 4 && bpb == 4
+                        && style == bk.pro.preset.kit && b != current().fill) {
+                    if (i == SNARE) v *= 0.38f;
+                    if (i == HAT) v *= 0.55f;
+                    if (i == RIM && (step == 4 || step == 12)) v = 0.66f;
+                    if (i == KICK && (step == 6 || step == 14)) v = Math.max(v, 0.53f);
+                }
                 if (i == CRASH && step == 0 && bar > 0 && fillBars > 0 && bar % fillBars == 0) {
                     v = Math.max(v, 0.9f);
                 }
-                if (v > 0) play(i, v);
+                if (v > 0 && bk != null && bk.pro != null) {
+                    float human = bk.feel[1];
+                    float touch = BandPro.random(bar, step, i + 33);
+                    v *= 1 + human * (touch - 0.5f) * 0.25f;
+                    play(i, v, (int) (human * touch * RATE * (i == KICK ? 0.002 : 0.009)));
+                } else if (v > 0) play(i, v);
             }
             if (bk != null) accompany(bk, bar, step, p, true, b.hits[KICK][step] > 0);
         }
@@ -309,6 +325,10 @@ final class Drums {
             long len = (long) bk.roots.length * bk.barsPerChord;
             int ci = bk.chordAt(bar < 0 && len > 0 ? Math.floorMod(bar, len) : bar);
             if (ci < 0) return;
+            if (bk.pro != null && p == 4 && beatsPerBar() == 4) {
+                bk.pro.play(this, bk, bar, ci, step);
+                return;
+            }
             int root = bk.roots[ci], kind = bk.kinds[ci];
             boolean bassHit = drums ? kick || step == 0 : step % p == 0 && (step / p) % 2 == 0;
             if (bk.bass && bassHit) play(Backing.bass(Backing.bassMidi(root)), 0.5f, BASS_TAG, true);
@@ -330,6 +350,10 @@ final class Drums {
         }
 
         private void play(int sound, float v) {
+            play(sound, v, 0);
+        }
+
+        private void play(int sound, float v, int delay) {
             // Nový úder na ten istý bubon (alebo zatvorený hi-hat na otvorený) stlmí predošlý, ako na skutočnej súprave.
             boolean damp = sound != CRASH && sound != RIDE && sound != OPEN;
             if (sound == HAT) {
@@ -337,7 +361,7 @@ final class Drums {
                     if (voice[k] != null && voiceSound[k] == OPEN) voiceFade[k] = voiceGain[k] / (RATE * 0.004f);
                 }
             }
-            play(kit[sound], v * LEVEL[sound], sound, damp);
+            play(kit[sound], v * LEVEL[sound], sound, damp, delay);
         }
 
         /** Spustí zvuk; damp = predošlý zvuk s tou istou značkou sa stlmí. */
@@ -345,7 +369,12 @@ final class Drums {
             play(sample, gain, tag, damp, 0);
         }
 
-        private void play(short[] sample, float gain, int tag, boolean damp, int delay) {
+        void release(int tag) {
+            for (int k = 0; k < voice.length; k++)
+                if (voice[k] != null && voiceSound[k] == tag) voiceFade[k] = voiceGain[k] / (RATE * 0.035f);
+        }
+
+        void play(short[] sample, float gain, int tag, boolean damp, int delay) {
             if (sample == null || sample.length == 0) return;
             for (int k = 0; k < voice.length; k++) {
                 if (voice[k] != null && damp && voiceSound[k] == tag) voiceFade[k] = voiceGain[k] / (RATE * 0.004f);
@@ -367,10 +396,12 @@ final class Drums {
 
         /** Ďalšie vzorky (pred obmedzením, okolo ±1) pripočíta k out. */
         void mix(float[] out, int n, float speed) {
-            if (style != lastStyle || mode != lastMode) seek(beat);
+            if (style != lastStyle || mode != lastMode || lastDivision != perBeat()) seek(beat);
             float g = volume * 1.9f * (mode == DRUMS ? current().gain : 1f) / 32768f;
             Backing band = backing;
             float[] levels = band == null ? null : band.levels;
+            // Leave peak headroom for the six-instrument mix.
+            if (band != null && band.pro != null) g *= 0.55f;
             double perSample = bpm * speed / 60.0 / RATE;
             for (int i = 0; i < n; i++) {
                 while (time(next) <= beat + 1e-9) {
@@ -387,8 +418,10 @@ final class Drums {
                         continue;
                     }
                     int tag = voiceSound[k];
-                    int channel = tag == BASS_TAG ? 1 : tag == KEYS_TAG ? 2 : tag == GUITAR_TAG ? 3 : 0;
-                    float gain = levels == null ? (channel == 0 ? 1 : 0) : levels[channel];
+                    int channel = tag >= BASS_TAG ? tag - BASS_TAG + 1 : 0;
+                    float gain = levels == null ? (channel == 0 ? 1 : 0)
+                            : channel < levels.length ? levels[channel] : 0;
+                    if (tag == STICK || tag == CLICK_HI || tag == CLICK_LO) gain = 1;
                     m += v[voicePos[k]++] * voiceGain[k] * gain;
                     if (voiceFade[k] > 0) voiceGain[k] -= voiceFade[k];
                     if (voicePos[k] >= v.length || voiceGain[k] <= 0) voice[k] = null;
