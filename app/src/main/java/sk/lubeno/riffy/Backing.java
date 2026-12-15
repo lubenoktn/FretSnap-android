@@ -18,6 +18,8 @@ final class Backing {
     };
     BandPro pro;
     Lead lead;
+    int lessonBar = -1;
+    int stopAfterBars = Integer.MAX_VALUE;
     volatile float[] feel = {0.65f, 0.6f, 0.7f, 0f};
 
     /** Hotové postupy: názov a akordy ako {posun od tóniky, druh}; pri blues je akord na takt. */

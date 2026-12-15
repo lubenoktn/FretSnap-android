@@ -287,6 +287,11 @@ final class Drums {
             }
             if (bar >= 0 && silentFromStart) return;
             Backing bk = backing;
+            if (bk != null && bar >= bk.stopAfterBars) return;
+            if (bk != null && bk.lessonBar >= 0 && bar >= 0) {
+                bk.lead.play(this, bk.lessonBar, step, steps);
+                return;
+            }
             if (mode == OFF || mode == CLICK) {
                 // Pri rozbehu cvaká metronóm tichšie, aby odpočet v poslednom takte vynikol.
                 float loud = bar < 0 && countIn ? 0.55f : 1f;
@@ -494,6 +499,7 @@ final class Drums {
         Sequencer s = new Sequencer(load(c));
         s.countIn = countIn;
         configure(s);
+        s.backing = backing;
         s.seek(-leadBars * s.beatsPerBar());
         // Slučka loopera začína na prvej dobe novej časovej osi.
         if (loop != null) loopStart = Math.round(leadBars * s.beatsPerBar() * 60.0 / bpm * RATE);

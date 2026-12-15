@@ -117,6 +117,7 @@ final class MusicTools {
         for (int n = 0; n < modes.length; n++) highlight(modes[n], mode == n);
         channels[6].setVisibility(mode == Lead.OFF ? View.GONE : View.VISIBLE);
         phraseText.setVisibility(mode == Lead.OFF ? View.GONE : View.VISIBLE);
+        learn.setVisibility(phraseText.getVisibility());
         lastBar = -2;
         feel[3].setProgress(prefs.getInt("feel3", 0));
         updateMix();
@@ -171,9 +172,227 @@ final class MusicTools {
     }
 
     private final TextView[] modes = new TextView[3];
-    private TextView phraseText;
+    private TextView phraseText, learn;
     private long lastBar = -2;
     private Lead lastLead;
+    private final class Lesson {
+        final Dialog dialog = new Dialog(a, android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        final Backing band = a.buildBacking();
+        final Drums.Sequencer grid = new Drums.Sequencer(null);
+        final int[] tuning = Tunings.strings(prefs.getInt("tuning", 0));
+        final java.util.List<Integer> bars = new java.util.ArrayList<>();
+        final Tuner previous = a.engine.tuner;
+        final Runnable tick = this::poll;
+        TextView heading, tab, status;
+        int pos, speed = 75, shown = -1;
+        boolean ready;
+        long deadline;
+
+        void open() {
+            if (band.lead == null || a.lesson != null) return;
+            if (a.engine.recording() || a.counting || LOOPER.hasLoop() || LOOPER.state() != LoopStation.EMPTY) {
+                a.notice(tr("Najprv ukonči nahrávanie alebo looper.", "Finish recording or looping first."), null, null);
+                return;
+            }
+            for (int i = 0; i < band.lead.bars.length; i++)
+                if (band.lead.at(i) != null) bars.add(i);
+            grid.style = DRUMS.style;
+            grid.backing = band;
+            a.prepareLesson(dialog);
+            android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+            LinearLayout body = new LinearLayout(a);
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setPadding(dp(16), dp(18), dp(16), dp(18));
+            body.setBackgroundColor(0xff0a0b10);
+            scroll.addView(body);
+            text(body, tr("Nauč ma toto sólo", "Teach me this solo"), 24);
+            heading = text(body, "", 17);
+            tab = text(body, "", 19);
+            tab.setTypeface(android.graphics.Typeface.MONOSPACE);
+            tab.setLines(6);
+            tab.setAutoSizeTextTypeUniformWithConfiguration(9, 19, 1, android.util.TypedValue.COMPLEX_UNIT_DIP);
+            tab.setBackgroundResource(R.drawable.bg_chip);
+            status = text(body, tr("Pripravujem zvuk…", "Preparing audio…"), 17);
+            status.setMinHeight(dp(74));
+            status.setTextColor(0xffffad38);
+            LinearLayout tempos = row(body);
+            for (int value : new int[]{50, 75, 100}) {
+                button(tempos, value + " %", false, () -> {
+                    speed = value;
+                    play(false, true);
+                });
+            }
+            LinearLayout line = row(body);
+            button(line, tr("‹ Späť", "‹ Back"), false, () -> move(-1));
+            button(line, tr("Zopakovať", "Replay"), true, () -> play(false, true));
+            button(line, tr("Ďalej ›", "Next ›"), false, () -> move(1));
+            button(row(body), tr("Zahrať bez ukážky", "Try without demo"), false, this::listen);
+            text(body, tr("Celé sólo s kapelou", "Full solo with band"), 18);
+            line = row(body);
+            button(line, tr("So sólom", "With lead"), false, () -> play(true, true));
+            button(line, tr("Sólo hrám ja", "I play lead"), true, () -> play(true, false));
+            button(row(body), tr("Zastaviť", "Stop"), false, () -> {
+                stop();
+                draw(bars.get(pos), -1);
+                status.setText(tr("Vyber tempo alebo zahraj bez ukážky.", "Choose speed or try without demo."));
+            });
+            text(body, tr("Prvá struna je hore. Hraj po jednom tóne. Slúchadlá pomôžu pri snímaní mikrofónom.",
+                    "First string at top. Play one note at a time. Use headphones with the microphone."), 14);
+            button(row(body), tr("Zavrieť", "Close"), false, dialog::dismiss);
+            dialog.setContentView(scroll);
+            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            dialog.setOnDismissListener(d -> {
+                stop();
+                a.engine.tuner = previous;
+                a.lesson = null;
+                a.showBacking();
+                a.showTools();
+            });
+            dialog.show();
+            draw(bars.get(pos), -1);
+            MainActivity.IO.execute(() -> {
+                Drums.load(a.getApplicationContext());
+                MainActivity.prewarm(band);
+                a.ui.post(() -> {
+                    if (!dialog.isShowing()) return;
+                    ready = true;
+                    play(false, true);
+                });
+            });
+        }
+
+        void move(int delta) {
+            pos = Math.max(0, Math.min(bars.size() - 1, pos + delta));
+            play(false, true);
+        }
+
+        void stop() {
+            a.ui.removeCallbacks(tick);
+            a.engine.tuner = null;
+            DRUMS.stop();
+            DRUMS.backing = null;
+            DRUMS.bpm = a.bpm;
+            shown = -1;
+        }
+
+        float tempo() { return a.bpm * speed / 100f; }
+
+        void play(boolean full, boolean lead) {
+            if (!ready) return;
+            stop();
+            applyMix(band);
+            band.levels[6] = lead ? 1 : 0;
+            band.lessonBar = full ? -1 : bars.get(pos);
+            band.stopAfterBars = full ? band.lead.bars.length : 1;
+            DRUMS.bpm = tempo();
+            DRUMS.backing = band;
+            DRUMS.start(a, a.output(), Drums.DRUMS, full);
+            deadline = SystemClock.elapsedRealtime() + 5000;
+            status.setText(full ? tr("Odpočet…", "Count in…") : tr("Počúvaj…", "Listen…"));
+            draw(full ? 0 : band.lessonBar, -1);
+            poll();
+        }
+
+        void poll() {
+            double beat = DRUMS.audibleBeat();
+            int beats = grid.beatsPerBar();
+            if (Double.isNaN(beat)) {
+                if (SystemClock.elapsedRealtime() > deadline) {
+                    stop();
+                    status.setText(tr("Skontroluj zvukový výstup.", "Check audio output."));
+                    return;
+                }
+            } else if (beat >= beats * band.stopAfterBars) {
+                if (band.lessonBar >= 0) listen();
+                else {
+                    stop();
+                    status.setText(tr("Hotovo! Skús vyššie tempo.", "Done! Try a faster tempo."));
+                }
+                return;
+            } else if (beat >= 0) {
+                int bar = band.lessonBar >= 0 ? band.lessonBar : (int)(beat / beats);
+                Lead.Phrase phrase = band.lead.at(bar);
+                int active = -1;
+                if (phrase != null)
+                    for (int i = 0; i < phrase.notes.length; i++)
+                        if (time(phrase, i) <= beat % beats && beat % beats < time(phrase, i + 1)) active = i;
+                int key = bar * 10 + active + 1;
+                if (shown != key) {
+                    shown = key;
+                    draw(bar, active);
+                    status.setText(phrase == null || band.levels[6] == 0 ? tr("Hraj ty", "Your turn") : tr("Počúvaj…", "Listen…"));
+                }
+            }
+            a.ui.postDelayed(tick, 30);
+        }
+
+        double time(Lead.Phrase phrase, int i) {
+            return grid.time(phrase.step(i, grid.beatsPerBar() * grid.perBeat()));
+        }
+
+        void draw(int bar, int active) {
+            Lead.Phrase phrase = band.lead.at(bar);
+            heading.setText(tr("Takt ", "Bar ") + (bar + 1) + " / " + band.lead.bars.length
+                    + "   ·   " + speed + "%   ·   " + Math.round(tempo()) + " BPM");
+            android.text.SpannableStringBuilder out = new android.text.SpannableStringBuilder();
+            for (int s = tuning.length - 1; s >= 0; s--) {
+                out.append(String.valueOf(6 - s)).append("│");
+                for (int slot = 0; slot < 8; slot++) {
+                    int fret = -1;
+                    if (phrase != null) for (int i = 0; i < phrase.notes.length; i++) {
+                        int n = phrase.notes[i];
+                        if (phrase.rhythm[i] == slot && Lead.stringFor(tuning, n) == s) fret = n - tuning[s];
+                    }
+                    out.append(fret < 0 ? "──" : (fret < 10 ? "─" : "") + fret);
+                    if (phrase != null && active >= 0 && phrase.rhythm[active] == slot)
+                        out.setSpan(new android.text.style.BackgroundColorSpan(0xffa24d00), out.length()-2, out.length(), 33);
+                }
+                out.append(s == 0 ? "│" : "│\n");
+            }
+            tab.setText(out);
+        }
+
+        void listen() {
+            if (!ready) return;
+            stop();
+            int bar = bars.get(pos);
+            Lead.Phrase phrase = band.lead.at(bar);
+            long[] offsets = new long[phrase.notes.length];
+            for (int i = 1; i < offsets.length; i++)
+                offsets[i] = Math.round((time(phrase, i) - time(phrase, 0)) * 60000 / tempo());
+            SoloAttempt attempt = new SoloAttempt(phrase.notes, offsets);
+            guide(attempt, -1);
+            Tuner tuner = new Tuner();
+            tuner.a4 = prefs.getInt("a4", 440);
+            tuner.listener = (pitch, db) -> {
+                long now = SystemClock.elapsedRealtime();
+                int midi = pitch != null && db > -55 && Math.abs(pitch.cents) <= 40 ? pitch.midi : -1;
+                a.ui.post(() -> {
+                    if (dialog.isShowing() && a.engine.tuner == tuner && attempt.accept(midi, now))
+                        guide(attempt, midi);
+                });
+            };
+            a.engine.tuner = tuner;
+        }
+
+        void guide(SoloAttempt attempt, int heard) {
+            draw(bars.get(pos), attempt.done() ? -1 : attempt.index);
+            if (attempt.done()) {
+                a.engine.tuner = null;
+                status.setText(tr("Chyby ", "Mistakes ") + attempt.missed + tr("  ·  V rytme ", "  ·  On time ")
+                        + attempt.timed + "/" + (attempt.index - 1) + "\n"
+                        + (pos == bars.size()-1 ? tr("Skús to s kapelou!", "Try it with the band!") :
+                        tr("Zopakuj alebo prejdi ďalej.", "Replay or continue.")));
+                return;
+            }
+            int midi = attempt.notes[attempt.index], s = Lead.stringFor(tuning, midi);
+            String prompt = heard >= 0 && (attempt.index == 0 || heard != attempt.notes[attempt.index-1])
+                    ? tr("Počujem ", "Heard ") + Tunings.note(heard) + " → " : tr("Zahraj ", "Play ");
+            status.setText(prompt + Tunings.note(midi) + "\n" + tr("Struna ", "String ") + (6-s)
+                    + tr("  ·  pražec ", "  ·  fret ") + (midi - tuning[s]));
+        }
+    }
+
 
     private void selectLead(int mode, int seed) {
         prefs.edit().putInt("leadMode", mode).putInt("leadSeed", seed).apply();
@@ -193,6 +412,7 @@ final class MusicTools {
         button(line, tr("Predošlá fráza", "Previous phrase"), false, () -> changeLead(-1));
         button(line, tr("Nová fráza", "New phrase"), true, () -> changeLead(1));
         phraseText = text(mixer, "", 15);
+        learn = button(row(mixer), tr("Nauč ma toto sólo", "Teach me this solo"), true, () -> new Lesson().open());
     }
 
     private void changeLead(int delta) {

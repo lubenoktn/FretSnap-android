@@ -624,6 +624,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (lesson != null) lesson.dismiss();
         music.pause();
         backingRequest++;
         bandLoading = false;
@@ -2586,7 +2587,7 @@ public class MainActivity extends Activity {
      */
     void autoListen(int[] buf, int n, int channels, int rate) {
         if (!autoOn || testing || n == 0) return;
-        if (page == PRACTICE && scaleOn) {
+        if (lesson != null || (page == PRACTICE && scaleOn)) {
             loudMs = 0;
             return;
         }
@@ -2601,7 +2602,7 @@ public class MainActivity extends Activity {
             if (loudMs >= 150 && !counting && LOOPER.state() == LoopStation.EMPTY && !LOOPER.hasLoop()) {
                 loudMs = 0;
                 ui.post(() -> {
-                    if (!autoOn || engine.recording() || counting || !resumed || (page == PRACTICE && scaleOn)) return;
+                    if (lesson != null || !autoOn || engine.recording() || counting || !resumed || (page == PRACTICE && scaleOn)) return;
                     autoStarted = true;
                     beginRecording(false, 1.0);
                 });
@@ -3052,6 +3053,18 @@ public class MainActivity extends Activity {
 
     MusicTools music;
     boolean backingOn;
+    volatile android.app.Dialog lesson;
+
+    void prepareLesson(android.app.Dialog dialog) {
+        lesson = dialog;
+        backingRequest++;
+        bandLoading = false;
+        stopPlaying();
+        stopFollowing();
+        DRUMS.stop();
+        DRUMS.backing = null;
+    }
+
     private int backingRequest;
     private boolean bandLoading;
     final Runnable backingTick = this::backingTick;
