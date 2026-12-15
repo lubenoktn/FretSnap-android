@@ -156,7 +156,7 @@
     <string name="drums_chip">Drums: %1$s</string>
     <string name="stop_btn">■ Stop</string>
     <string name="play_btn">▶ Play</string>
-    <string name="backing_playing">Playing at %1$d BPM. Tap a chord to change it. The scale shows what fits a solo – green notes belong to the chord being played.</string>
+    <string name="backing_playing">Playing at %1$d BPM. Tap a chord to change it. The scale shows what fits a solo – gold notes belong to the chord being played.</string>
     <string name="backing_idle">Choose a progression and key, then Play. Hold Drums to select a style and tap BPM to change tempo. The backing also fits the looper.</string>
     <string name="backing_key">Backing key</string>
     <string name="remove">Remove</string>
@@ -448,4 +448,5 @@
     <string name="ds_clear">Clear search</string>
     <string name="ds_metro">Metronome</string>
     <string name="ds_history">Save the last 30 seconds</string>
+    <string name="band">Band</string>
 </resources>

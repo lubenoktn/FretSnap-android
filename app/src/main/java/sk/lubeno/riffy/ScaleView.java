@@ -6,91 +6,123 @@ import android.graphics.Paint;
 import android.util.AttributeSet;
 import android.view.View;
 
-/**
- * Hmatník so stupnicou: hore 1. (najtenšia) struna, pražce 0–15, bodky tónov stupnice s ich menami.
- * Základný tón je vo farbe zvýraznenia, tóny práve hraného akordu (sprievod) zelené; mimo zvolenej
- * polohy sú bodky bledé.
- */
+/** Low E on the left in portrait, high E at the top in landscape. */
 public class ScaleView extends View {
-    private static final int[] MARKS = {3, 5, 7, 9, 12, 15};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int accent, fg;
+    private final int fg;
     private int[] strings = Tunings.strings(0);
     private boolean[] scale = new boolean[12], chord = new boolean[12];
-    private int root, from = -1;
+    private int root, from = -1, heard = -1, targetString = -1, targetFret = -1;
+    private ScaleSession route;
+    private boolean vertical;
+    private float gap, step, left, top;
+    private int first;
 
-    public ScaleView(Context c, AttributeSet a) {
-        super(c, a);
-        accent = Look.accent(c);
+    public ScaleView(Context c, AttributeSet attrs) {
+        super(c, attrs);
         fg = Look.color(c, android.R.attr.textColorPrimary);
         paint.setTextAlign(Paint.Align.CENTER);
     }
 
-    /** from = prvý pražec polohy (5 pražcov), -1 = celý hmatník. */
-    void set(int[] strings, int root, boolean[] scale, int from) {
-        this.strings = strings;
+    void set(int[] tuning, int root, boolean[] scale, int from) {
+        strings = tuning;
         this.root = root;
         this.scale = scale;
         this.from = from;
         invalidate();
     }
 
-    /** Tóny akordu, ktorý práve hrá sprievod (prázdne = žiadny). */
-    void setChord(boolean[] chord) {
-        this.chord = chord;
+    void route(ScaleSession path) {
+        route = path;
         invalidate();
     }
 
-    @Override
-    protected void onDraw(Canvas c) {
+    void setChord(boolean[] tones) {
+        chord = tones;
+        invalidate();
+    }
+
+    void heard(int midi) {
+        if (heard == midi) return;
+        heard = midi;
+        invalidate();
+    }
+
+    void target(int string, int fret) {
+        targetString = string;
+        targetFret = fret;
+        invalidate();
+    }
+
+    private float x(int s, int f) {
+        return left + (vertical ? s * gap : (f - first) * step);
+    }
+
+    private float y(int s, int f) {
+        return top + (vertical ? (f - first) * step : (5 - s) * gap);
+    }
+
+    private boolean onRoute(int s, int f) {
+        if (route == null) return true;
+        for (ScaleSession.Note n : route.notes) if (n.string == s && n.fret == f) return true;
+        return false;
+    }
+
+    @Override protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight(), d = getResources().getDisplayMetrics().density;
-        int frets = Scales.FRETS;
-        float left = 22 * d, top = 10 * d, bottom = h - 18 * d;
-        float fw = (w - left - 4 * d) / (frets + 0.5f);
-        float sh = (bottom - top) / 5;
-        // Struny a pražce
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setColor(0x66808080);
-        for (int s = 0; s < 6; s++) {
-            paint.setStrokeWidth((0.8f + (5 - s) * 0.25f) * d);
-            float y = top + s * sh;
-            c.drawLine(left, y, w - 4 * d, y, paint);
-        }
-        for (int f = 0; f <= frets; f++) {
-            float x = left + (f + 0.5f) * fw;
-            paint.setStrokeWidth(f == 0 ? 4 * d : d);
-            paint.setColor(f == 0 ? fg : 0x55808080);
-            c.drawLine(x, top, x, bottom, paint);
-        }
+        first = route == null ? Math.max(0, from) : route.notes.get(0).fret;
+        int last = route == null ? (from < 0 ? Scales.FRETS : from + 4)
+                : route.notes.get(route.notes.size() - 1).fret;
+        vertical = h >= w || (last - first <= 8 && w < 1.5f * h);
+        left = top = 36 * d;
+        float width = w - left - 18 * d, height = h - top - 18 * d;
+        if (width <= 0 || height <= 0) return;
+        gap = (vertical ? width : height) / 5;
+        step = (vertical ? height : width) / (last - first);
+        paint.setTextSize(11 * d);
         paint.setStyle(Paint.Style.FILL);
-        paint.setTextSize(10 * getResources().getDisplayMetrics().scaledDensity);
-        paint.setColor(0x99808080);
-        for (int f : MARKS) {
-            c.drawText(String.valueOf(f), left + f * fw, h - 4 * d, paint);
-        }
-        // Mená strún vľavo
         for (int s = 0; s < 6; s++) {
-            int midi = strings[5 - s];
-            c.drawText(Scales.name(midi), 9 * d, top + s * sh + 4 * d, paint);
+            paint.setColor(fg);
+            c.drawText(Scales.name(strings[s]), vertical ? x(s, first) : 11 * d,
+                    vertical ? 13 * d : y(s, first) + 4 * d, paint);
+            paint.setColor(Look.alpha(fg, 140));
+            paint.setStrokeWidth(d * (2.1f - 0.26f * s));
+            c.drawLine(x(s, first), y(s, first), x(s, last), y(s, last), paint);
         }
-        // Bodky tónov
-        float r = Math.min(fw, sh) * 0.36f;
-        paint.setTextSize(r * 1.05f);
+        for (int f = first; f <= last; f++) {
+            paint.setStrokeWidth(d);
+            paint.setColor(Look.alpha(fg, 80));
+            float dx = vertical ? 0 : -step / 2, dy = vertical ? -step / 2 : 0;
+            c.drawLine(x(0, f) + dx, y(0, f) + dy, x(5, f) + dx, y(5, f) + dy, paint);
+            paint.setColor(Look.alpha(fg, 200));
+            c.drawText(String.valueOf(f), vertical ? 11 * d : x(0, f),
+                    vertical ? y(0, f) + 4 * d : 13 * d, paint);
+        }
+        if (route != null) {
+            paint.setStrokeWidth(3 * d);
+            paint.setColor(Look.alpha(Look.accent(getContext()), 170));
+            for (int i = 1; i < route.notes.size(); i++) {
+                ScaleSession.Note a = route.notes.get(i - 1), b = route.notes.get(i);
+                c.drawLine(x(a.string, a.fret), y(a.string, a.fret),
+                        x(b.string, b.fret), y(b.string, b.fret), paint);
+            }
+        }
+        float radius = Math.min(15 * d, Math.min(step, gap) * 0.42f);
+        paint.setTextSize(radius * 0.97f);
         for (int s = 0; s < 6; s++) {
-            int open = strings[5 - s];
-            float y = top + s * sh;
-            for (int f = 0; f <= frets; f++) {
-                int pc = Math.floorMod(open + f, 12);
-                if (!scale[pc]) continue;
-                boolean inPos = from < 0 || (f >= from && f <= from + 4) || (from == 0 && f == 0);
-                float x = f == 0 ? left : left + f * fw;
-                int color = chord[pc] ? 0xFF43A047 : pc == root ? accent : 0xFF808080;
-                paint.setColor(color);
-                paint.setAlpha(inPos ? 255 : 60);
-                c.drawCircle(x, y, r, paint);
-                paint.setColor(0xFFFFFFFF);
-                paint.setAlpha(inPos ? 255 : 90);
-                c.drawText(Scales.name(pc), x, y + r * 0.38f, paint);
+            for (int f = first; f <= last; f++) {
+                int midi = strings[s] + f, pc = midi % 12;
+                boolean played = midi == heard, goal = s == targetString && f == targetFret;
+                if (!onRoute(s, f) || (!scale[pc] && !played)) continue;
+                float x = x(s, f), y = y(s, f);
+                if (goal || played) {
+                    paint.setColor(goal ? 0xFFFFB928 : 0xFF29ECB0);
+                    c.drawCircle(x, y, radius + 2 * d, paint);
+                }
+                paint.setColor(played ? 0xFF39EBA9 : pc == root ? 0xFF61BDFF : chord[pc] ? 0xFFFFCB60 : 0xFFD4D9E2);
+                c.drawCircle(x, y, radius, paint);
+                paint.setColor(0xFF12131A);
+                c.drawText(Scales.name(pc), x, y + radius * 0.35f, paint);
             }
         }
     }

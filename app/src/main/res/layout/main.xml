@@ -435,6 +435,12 @@
                             android:orientation="horizontal" />
                     </HorizontalScrollView>
 
+                    <LinearLayout
+                        android:id="@+id/mixer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
                     <TextView
                         android:id="@+id/backText"
                         android:layout_width="match_parent"
@@ -451,6 +457,8 @@
 
                         <Button
                             android:id="@+id/backPlay"
+                            android:backgroundTint="#D72931"
+                            android:textColor="#FFFFFF"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -501,10 +509,16 @@
                             android:orientation="horizontal" />
                     </HorizontalScrollView>
 
+                    <LinearLayout
+                        android:id="@+id/coach"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
                     <sk.lubeno.riffy.ScaleView
                         android:id="@+id/scaleView"
                         android:layout_width="match_parent"
-                        android:layout_height="170dp"
+                        android:layout_height="254dp"
                         android:layout_marginTop="6dp" />
 
                     <HorizontalScrollView
@@ -1040,6 +1054,11 @@
                 style="@style/StudioTab"
                 android:drawableTop="@drawable/ds_studio"
                 android:text="@string/ds_studio" />
+            <TextView
+                android:id="@+id/tab_band"
+                style="@style/StudioTab"
+                android:drawableTop="@drawable/ds_band"
+                android:text="@string/band" />
             <TextView
                 android:id="@+id/tab_practice"
                 style="@style/StudioTab"

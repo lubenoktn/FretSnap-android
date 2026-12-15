@@ -205,7 +205,7 @@ final class Drums {
         volatile float bpm = 100, volume = 0.8f;
         /** Sprievod (basa, klávesy), alebo null. */
         volatile Backing backing;
-        static final int BASS_TAG = 100, KEYS_TAG = 101;
+        static final int BASS_TAG = 100, KEYS_TAG = 101, GUITAR_TAG = 102;
         /** Poloha v dobách (0 = prvá doba prvého taktu; záporné = odpočet). */
         double beat;
         boolean countIn;
@@ -312,6 +312,15 @@ final class Drums {
             int root = bk.roots[ci], kind = bk.kinds[ci];
             boolean bassHit = drums ? kick || step == 0 : step % p == 0 && (step / p) % 2 == 0;
             if (bk.bass && bassHit) play(Backing.bass(Backing.bassMidi(root)), 0.5f, BASS_TAG, true);
+            boolean offbeat = drums && (style == 2 || style == 5);
+            if (bk.levels[3] > 0 && step % p == (offbeat ? p / 2 : 0)) {
+                int[] notes = Backing.voicing(root, kind);
+                boolean up = (step / p) % 2 == 1;
+                for (int i = 0; i < notes.length; i++) {
+                    int midi = notes[up ? notes.length - 1 - i : i] - 12;
+                    play(Backing.guitar(midi), up ? 0.16f : 0.22f, GUITAR_TAG, false, i * RATE / 140);
+                }
+            }
             if (bk.keys && step == 0) {
                 for (int k = 0; k < voice.length; k++) {
                     if (voice[k] != null && voiceSound[k] == KEYS_TAG) voiceFade[k] = voiceGain[k] / (RATE * 0.03f);
@@ -333,6 +342,10 @@ final class Drums {
 
         /** Spustí zvuk; damp = predošlý zvuk s tou istou značkou sa stlmí. */
         private void play(short[] sample, float gain, int tag, boolean damp) {
+            play(sample, gain, tag, damp, 0);
+        }
+
+        private void play(short[] sample, float gain, int tag, boolean damp, int delay) {
             if (sample == null || sample.length == 0) return;
             for (int k = 0; k < voice.length; k++) {
                 if (voice[k] != null && damp && voiceSound[k] == tag) voiceFade[k] = voiceGain[k] / (RATE * 0.004f);
@@ -346,7 +359,7 @@ final class Drums {
                 if (voicePos[k] > voicePos[free]) free = k;
             }
             voice[free] = sample;
-            voicePos[free] = 0;
+            voicePos[free] = -delay;
             voiceSound[free] = tag;
             voiceGain[free] = gain;
             voiceFade[free] = 0;
@@ -356,6 +369,8 @@ final class Drums {
         void mix(float[] out, int n, float speed) {
             if (style != lastStyle || mode != lastMode) seek(beat);
             float g = volume * 1.9f * (mode == DRUMS ? current().gain : 1f) / 32768f;
+            Backing band = backing;
+            float[] levels = band == null ? null : band.levels;
             double perSample = bpm * speed / 60.0 / RATE;
             for (int i = 0; i < n; i++) {
                 while (time(next) <= beat + 1e-9) {
@@ -367,7 +382,14 @@ final class Drums {
                 for (int k = 0; k < voice.length; k++) {
                     short[] v = voice[k];
                     if (v == null) continue;
-                    m += v[voicePos[k]++] * voiceGain[k];
+                    if (voicePos[k] < 0) {
+                        voicePos[k]++;
+                        continue;
+                    }
+                    int tag = voiceSound[k];
+                    int channel = tag == BASS_TAG ? 1 : tag == KEYS_TAG ? 2 : tag == GUITAR_TAG ? 3 : 0;
+                    float gain = levels == null ? (channel == 0 ? 1 : 0) : levels[channel];
+                    m += v[voicePos[k]++] * voiceGain[k] * gain;
                     if (voiceFade[k] > 0) voiceGain[k] -= voiceFade[k];
                     if (voicePos[k] >= v.length || voiceGain[k] <= 0) voice[k] = null;
                 }

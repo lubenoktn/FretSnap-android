@@ -32,6 +32,33 @@ final class Backing {
     final int[] roots, kinds;
     final int barsPerChord;
     final boolean bass, keys;
+    // One immutable snapshot per mixer change. Order: kit, bass, piano, guitar.
+    volatile float[] levels = {1, 1, 1, 0};
+    private static final Map<Integer, short[]> GUITAR = new HashMap<>();
+
+    /** Plucked string with a fractional delay and a damped feedback loop. */
+    static synchronized short[] guitar(int midi) {
+        short[] cached = GUITAR.get(midi);
+        if (cached != null) return cached;
+        double period = RATE / (440 * Math.pow(2, (midi - 69) / 12.0)) - 0.5;
+        int delay = (int) period;
+        double f = period - delay;
+        short[] pcm = new short[RATE];
+        java.util.Random noise = new java.util.Random(midi);
+        double previous = 0;
+        for (int i = 0; i < pcm.length; i++) {
+            double sample;
+            if (i <= delay) sample = (noise.nextDouble() - 0.5) * 44000;
+            else {
+                double tap = pcm[i - delay] * (1 - f) + pcm[i - delay - 1] * f;
+                sample = (tap + previous) * 0.496;
+                previous = tap;
+            }
+            pcm[i] = (short) (sample * Math.min(1, (pcm.length - i) / 800.0));
+        }
+        GUITAR.put(midi, pcm);
+        return pcm;
+    }
 
     Backing(int key, int[][] chords, int barsPerChord, boolean bass, boolean keys) {
         this.key = key;

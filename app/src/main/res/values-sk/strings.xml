@@ -156,7 +156,7 @@
     <string name="drums_chip">Bicie: %1$s</string>
     <string name="stop_btn">■ Zastaviť</string>
     <string name="play_btn">▶ Hrať</string>
-    <string name="backing_playing">Hrá v tempe %1$d. Ťuknutím na akord ho zmeníte. Stupnica k tomu ukáže, čo sa hodí do sóla – zelené sú tóny práve hraného akordu.</string>
+    <string name="backing_playing">Hrá v tempe %1$d. Ťuknutím na akord ho zmeníte. Stupnica k tomu ukáže, čo sa hodí do sóla – zlaté sú tóny práve hraného akordu.</string>
     <string name="backing_idle">Vyberte postup a tóninu, potom Hrať. Podržte Bicie pre výber štýlu a ťuknite na BPM pre zmenu tempa. Sprievod sedí aj s looperom.</string>
     <string name="backing_key">Tónina sprievodu</string>
     <string name="remove">Odstrániť</string>
@@ -458,4 +458,5 @@
     <string name="ds_clear">Vymazať hľadanie</string>
     <string name="ds_metro">Metronóm</string>
     <string name="ds_history">Uložiť posledných 30 sekúnd</string>
+    <string name="band">Kapela</string>
 </resources>

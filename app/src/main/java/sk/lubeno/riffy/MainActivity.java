@@ -330,6 +330,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.markAdd).setOnClickListener(v -> addMark());
         findViewById(R.id.backupNew).setOnClickListener(v -> backup(true));
         findViewById(R.id.backupAll).setOnClickListener(v -> backup(false));
+        music = new MusicTools(this);
         setupLooper();
         setupScale();
         setupBacking();
@@ -616,11 +617,15 @@ public class MainActivity extends Activity {
         }
         showTools();
         if (looperOn) showLooper();
+        if (backingOn) showBacking();
+        backingTick();
         startMonitor();
     }
 
     @Override
     protected void onPause() {
+        music.pause();
+        backingRequest++;
         resumed = false;
         ui.removeCallbacks(looperTick);
         // Počas nahrávania beží vstup ďalej aj pri zhasnutej obrazovke (RecordingService).
@@ -653,6 +658,7 @@ public class MainActivity extends Activity {
         stopPulse();
         ui.removeCallbacks(looperTick);
         ui.removeCallbacks(backingTick);
+        music.stop();
         if (tunerOn) engine.tuner = null;
         // Pri zmene vzhľadu sa okno vytvára znova; staré by inak ďalej počúvalo zapojenie USB.
         unregisterReceiver(onPlug);
@@ -672,6 +678,7 @@ public class MainActivity extends Activity {
         else if (!selection.isEmpty()) clearSelection();
         else if (playerMore.getVisibility() == View.VISIBLE) expandPlayer(false);
         else if (search.hasFocus() || search.length() > 0) clearSearch();
+        else if (page == PRACTICE && scaleOn) setScalePanel(false);
         else if (page != CAPTURE) selectPage(CAPTURE);
         else super.onBackPressed();
     }
@@ -701,7 +708,10 @@ public class MainActivity extends Activity {
     }
 
     void showSettings(boolean show) {
-        if (show) showBackupInfo();
+        if (show) {
+            music.pause();
+            showBackupInfo();
+        }
         settingsPage.setVisibility(show ? View.VISIBLE : View.GONE);
         mainPage.setVisibility(show ? View.GONE : View.VISIBLE);
     }
@@ -711,6 +721,7 @@ public class MainActivity extends Activity {
      * farbou zvýraznenia. Funguje bez internetu.
      */
     void showManual(boolean show) {
+        if (show) music.pause();
         View page = findViewById(R.id.manualPage);
         if (show) {
             android.webkit.WebView web = findViewById(R.id.manual);
@@ -839,7 +850,7 @@ public class MainActivity extends Activity {
         studioTab.setText(getString(R.string.ds_studio) + (LOOPER.hasLoop() ? " •" : ""));
         findViewById(R.id.scaleChip).setBackgroundResource(scaleOn ? R.drawable.bg_chip_on : R.drawable.bg_chip);
         ((TextView) findViewById(R.id.backingChip)).setText(getString(R.string.backing_chip) + (DRUMS.backing != null ? "  ●" : ""));
-        findViewById(R.id.backingChip).setBackgroundResource(backingOn ? R.drawable.bg_chip_on : R.drawable.bg_chip);
+        findViewById(R.id.backingChip).setBackgroundResource(DRUMS.backing != null ? R.drawable.bg_chip_on : R.drawable.bg_chip);
         drumChip.setContentDescription(getString(R.string.drums_desc, Drums.NAMES[prefs.getInt("drumStyle", 0)],
                 getString(drums ? R.string.playing : R.string.stopped)));
     }
@@ -1325,6 +1336,7 @@ public class MainActivity extends Activity {
                 if (!on) return;
                 prefs.edit().putInt("drumStyle", style).apply();
                 if (!DRUMS.following()) DRUMS.style = style;
+                if (backingOn) showBacking();
                 showTools();
             });
             styles.addView(b);
@@ -2563,6 +2575,10 @@ public class MainActivity extends Activity {
      */
     void autoListen(int[] buf, int n, int channels, int rate) {
         if (!autoOn || testing || n == 0) return;
+        if (page == PRACTICE && scaleOn) {
+            loudMs = 0;
+            return;
+        }
         int peak = 0;
         for (int i = 0; i < n; i++) peak = Math.max(peak, Math.abs(buf[i] >> 16));
         double db = 20 * Math.log10(Math.max(1, peak) / 32768.0);
@@ -2574,7 +2590,7 @@ public class MainActivity extends Activity {
             if (loudMs >= 150 && !counting && LOOPER.state() == LoopStation.EMPTY && !LOOPER.hasLoop()) {
                 loudMs = 0;
                 ui.post(() -> {
-                    if (!autoOn || engine.recording() || counting || !resumed) return;
+                    if (!autoOn || engine.recording() || counting || !resumed || (page == PRACTICE && scaleOn)) return;
                     autoStarted = true;
                     beginRecording(false, 1.0);
                 });
@@ -2838,7 +2854,7 @@ public class MainActivity extends Activity {
 
     // ---- Stupnica ----
 
-    boolean scaleOn;
+    volatile boolean scaleOn;
     /** Poloha na hmatníku: -1 = celý, inak poradie polohy. */
     int scalePos = -1;
 
@@ -2864,9 +2880,17 @@ public class MainActivity extends Activity {
 
     void setScalePanel(boolean on) {
         if (on && page != PRACTICE) selectPage(PRACTICE);
+        if (!on) {
+            music.pause();
+            ((ScaleView) findViewById(R.id.scaleView)).heard(-1);
+        }
         scaleOn = on;
         findViewById(R.id.scalePanel).setVisibility(on ? View.VISIBLE : View.GONE);
-        if (on) showScale();
+        if (on) {
+            showScale();
+            View panel = findViewById(R.id.scalePanel);
+            panel.post(() -> ((android.widget.ScrollView) findViewById(R.id.panels)).smoothScrollTo(0, panel.getTop()));
+        }
         showTools();
         backingTick();
         updatePanels();
@@ -2880,7 +2904,7 @@ public class MainActivity extends Activity {
     }
 
     void showScale() {
-        int root = prefs.getInt("scaleRoot", 4), type = prefs.getInt("scaleType", 0);
+        int root = prefs.getInt("scaleRoot", 9), type = prefs.getInt("scaleType", 0);
         int[] strings = Tunings.strings(prefs.getInt("tuning", 0));
         LinearLayout roots = findViewById(R.id.scaleRoots);
         roots.removeAllViews();
@@ -2892,7 +2916,7 @@ public class MainActivity extends Activity {
         types.removeAllViews();
         for (int i = 0; i < Scales.NAMES.length; i++) {
             int t = i;
-            types.addView(chip(Scales.NAMES[i], i == type, () -> setScale(prefs.getInt("scaleRoot", 4), t)));
+            types.addView(chip(Scales.NAMES[i], i == type, () -> setScale(prefs.getInt("scaleRoot", 9), t)));
         }
         List<Integer> pos = Scales.positions(strings, root, type);
         if (scalePos >= pos.size()) scalePos = -1;
@@ -2909,8 +2933,8 @@ public class MainActivity extends Activity {
                 showScale();
             }));
         }
-        ((ScaleView) findViewById(R.id.scaleView)).set(strings, root, Scales.notes(root, type),
-                scalePos < 0 ? -1 : pos.get(scalePos));
+        int first = scalePos < 0 ? -1 : pos.get(scalePos);
+        music.configure(strings, root, type, first);
         ((TextView) findViewById(R.id.scaleText)).setText(getString(R.string.scale_text, Scales.name(root),
                 Scales.NAMES[type].toLowerCase(Locale.getDefault()), Scales.list(root, type), Tunings.NAMES[prefs.getInt("tuning", 0)]));
     }
@@ -2961,9 +2985,9 @@ public class MainActivity extends Activity {
         });
     }
 
-    static final int CAPTURE = 0, LIBRARY = 1, STUDIO = 2, PRACTICE = 3;
-    private final int[] tabs = {R.id.tab_capture, R.id.tab_library, R.id.tab_studio, R.id.tab_practice};
-    private int page = CAPTURE;
+    static final int CAPTURE = 0, LIBRARY = 1, STUDIO = 2, BAND = 3, PRACTICE = 4;
+    private final int[] tabs = {R.id.tab_capture, R.id.tab_library, R.id.tab_studio, R.id.tab_band, R.id.tab_practice};
+    private volatile int page = CAPTURE;
 
     private void selectPage(int target) {
         if (target != CAPTURE && (counting || engine.recording())) return;
@@ -2972,7 +2996,12 @@ public class MainActivity extends Activity {
             if (!selection.isEmpty()) clearSelection();
         }
         if (playerMore.getVisibility() == View.VISIBLE) expandPlayer(false);
+        if (page == PRACTICE && target != PRACTICE) {
+            music.pause();
+            ((ScaleView) findViewById(R.id.scaleView)).heard(-1);
+        }
         page = target;
+        backingOn = page == BAND;
         if (page == LIBRARY) updateRiffProgress();
         TextView title = findViewById(R.id.pageTitle);
         title.setVisibility(page == CAPTURE ? View.GONE : View.VISIBLE);
@@ -2987,7 +3016,7 @@ public class MainActivity extends Activity {
         }
         if (looperOn != (page == STUDIO)) setLooper(page == STUDIO);
         if (tunerOn != (page == PRACTICE)) setTuner(page == PRACTICE);
-        if (page == PRACTICE && backingOn) showBacking();
+        if (backingOn) showBacking();
         if (page == PRACTICE && scaleOn) showScale();
         backingTick();
         updatePanels();
@@ -3003,32 +3032,24 @@ public class MainActivity extends Activity {
         findViewById(R.id.practiceKeys).setVisibility(practice ? View.VISIBLE : View.GONE);
         countChip.setVisibility(page == CAPTURE ? View.VISIBLE : View.GONE);
         diaryText.setVisibility(practice ? View.VISIBLE : View.GONE);
-        tunerPanel.setVisibility(practice && !scaleOn && !backingOn ? View.VISIBLE : View.GONE);
+        tunerPanel.setVisibility(practice && !scaleOn ? View.VISIBLE : View.GONE);
         findViewById(R.id.scalePanel).setVisibility(practice && scaleOn ? View.VISIBLE : View.GONE);
-        findViewById(R.id.backingPanel).setVisibility(practice && backingOn ? View.VISIBLE : View.GONE);
+        findViewById(R.id.backingPanel).setVisibility(backingOn ? View.VISIBLE : View.GONE);
     }
 
     // ---- Sprievod ----
 
+    MusicTools music;
     boolean backingOn;
+    private int backingRequest;
     final Runnable backingTick = this::backingTick;
 
     void setupBacking() {
-        findViewById(R.id.backingChip).setOnClickListener(v -> {
-            boolean open = page != PRACTICE || !backingOn;
-            if (page != PRACTICE) selectPage(PRACTICE);
-            backingOn = open;
-            findViewById(R.id.backingPanel).setVisibility(backingOn ? View.VISIBLE : View.GONE);
-            if (backingOn) showBacking();
-            showTools();
-            updatePanels();
-        });
+        findViewById(R.id.backingChip).setOnClickListener(v -> selectPage(BAND));
         findViewById(R.id.backPlay).setOnClickListener(v -> backingPlay());
         findViewById(R.id.backScale).setOnClickListener(v -> {
-            setScale(prefs.getInt("backKey", 4), prefs.getBoolean("backMinor", true) ? Scales.MINOR_PENTA : Scales.MAJOR_PENTA);
+            setScale(prefs.getInt("backKey", 9), prefs.getBoolean("backMinor", true) ? Scales.MINOR_PENTA : Scales.MAJOR_PENTA);
             setScalePanel(true);
-            View panel = findViewById(R.id.scalePanel);
-            panel.post(() -> ((android.widget.ScrollView) findViewById(R.id.panels)).smoothScrollTo(0, panel.getTop()));
         });
     }
 
@@ -3037,8 +3058,9 @@ public class MainActivity extends Activity {
     }
 
     Backing buildBacking() {
-        return new Backing(prefs.getInt("backKey", 4), progression(), prefs.getInt("backBars", 1),
-                prefs.getBoolean("backBass", true), prefs.getBoolean("backKeys", true));
+        Backing band = new Backing(prefs.getInt("backKey", 9), progression(), prefs.getInt("backBars", 1), true, true);
+        band.levels = music.levels();
+        return band;
     }
 
     /** Zmena počas hrania platí hneď. */
@@ -3055,33 +3077,37 @@ public class MainActivity extends Activity {
     static void prewarm(Backing b) {
         for (int i = 0; i < b.roots.length; i++) {
             Backing.bass(Backing.bassMidi(b.roots[i]));
-            for (int m : Backing.voicing(b.roots[i], b.kinds[i])) Backing.key(m);
+            for (int m : Backing.voicing(b.roots[i], b.kinds[i])) {
+                Backing.key(m);
+                Backing.guitar(m - 12);
+            }
         }
     }
 
     void backingPlay() {
+        int request = ++backingRequest;
         if (DRUMS.backing != null) {
             DRUMS.backing = null;
-            if (DRUMS.mode == Drums.OFF && !LOOPER.hasLoop() && LOOPER.state() == LoopStation.EMPTY) DRUMS.stop();
+            if (!LOOPER.hasLoop() && LOOPER.state() == LoopStation.EMPTY) DRUMS.stop();
             showBacking();
             showTools();
             return;
         }
         Backing b = buildBacking();
-        boolean drums = prefs.getBoolean("backDrums", true);
         IO.execute(() -> {
             prewarm(b);
             ui.post(() -> {
+                if (request != backingRequest || !resumed) return;
                 boolean free = DRUMS.running() && !DRUMS.following();
                 if (!free) {
                     stopPlaying();
                     stopFollowing();
                     DRUMS.bpm = bpm;
-                    DRUMS.start(this, output(), drums ? Drums.DRUMS : Drums.OFF, true);
-                } else if (drums && DRUMS.mode == Drums.OFF) {
+                    DRUMS.start(this, output(), Drums.DRUMS, true);
+                } else if (DRUMS.mode != Drums.DRUMS && !LOOPER.hasLoop()) {
                     DRUMS.mode = Drums.DRUMS;
                 }
-                DRUMS.backing = b;
+                DRUMS.backing = buildBacking();
                 showBacking();
                 showTools();
             });
@@ -3089,7 +3115,7 @@ public class MainActivity extends Activity {
     }
 
     void showBacking() {
-        int key = prefs.getInt("backKey", 4);
+        int key = prefs.getInt("backKey", 9);
         boolean minor = prefs.getBoolean("backMinor", true);
         int preset = prefs.getInt("backPreset", 4);
         LinearLayout presets = findViewById(R.id.backPresets);
@@ -3113,6 +3139,7 @@ public class MainActivity extends Activity {
             int index = i;
             TextView c = chip(Backing.name(Math.floorMod(key + prog[i][0], 12), prog[i][1]), i == now, () -> editChord(index));
             c.setTextSize(18);
+            c.getLayoutParams().height = Math.round(56 * d);
             c.setMinWidth(Math.round(56 * d));
             c.setTag("chord" + i);
             chords.addView(c);
@@ -3125,22 +3152,7 @@ public class MainActivity extends Activity {
             prefs.edit().putInt("backBars", bars == 1 ? 2 : 1).apply();
             backingChanged();
         }));
-        opts.addView(chip(getString(R.string.bass), prefs.getBoolean("backBass", true), () -> {
-            prefs.edit().putBoolean("backBass", !prefs.getBoolean("backBass", true)).apply();
-            backingChanged();
-        }));
-        opts.addView(chip(getString(R.string.keys), prefs.getBoolean("backKeys", true), () -> {
-            prefs.edit().putBoolean("backKeys", !prefs.getBoolean("backKeys", true)).apply();
-            backingChanged();
-        }));
-        boolean drums = prefs.getBoolean("backDrums", true);
-        opts.addView(chip(getString(R.string.drums_chip, Drums.NAMES[prefs.getInt("drumStyle", 0)]), drums, () -> {
-            boolean on = !prefs.getBoolean("backDrums", true);
-            prefs.edit().putBoolean("backDrums", on).apply();
-            if (DRUMS.backing != null && !DRUMS.following()) DRUMS.mode = on ? Drums.DRUMS : Drums.OFF;
-            showBacking();
-            showTools();
-        }));
+
         boolean playing = DRUMS.backing != null;
         ((Button) findViewById(R.id.backPlay)).setText(playing ? R.string.stop_btn : R.string.play_btn);
         ((TextView) findViewById(R.id.backText)).setText(playing ? getString(R.string.backing_playing, bpm)
@@ -3153,14 +3165,25 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(backingTick);
         Backing b = DRUMS.backing;
         int now = b != null ? DRUMS.chordNow() : -1;
+        if (b != null && now >= b.roots.length) now = -1;
         LinearLayout chords = findViewById(R.id.backChords);
         for (int i = 0; i < chords.getChildCount(); i++) {
             View c = chords.getChildAt(i);
-            if (c.getTag() != null) c.setBackgroundResource(("chord" + now).equals(c.getTag()) ? R.drawable.bg_chip_on : R.drawable.bg_chip);
+            if (c.getTag() == null) continue;
+            boolean selected = i == now;
+            if (c.isSelected() != selected) {
+                c.setSelected(selected);
+                c.setBackgroundResource(selected ? R.drawable.bg_chip_on : R.drawable.bg_chip);
+                if (selected && backingOn) {
+                    HorizontalScrollView strip = (HorizontalScrollView) chords.getParent();
+                    c.post(() -> strip.smoothScrollTo(c.getLeft() - (strip.getWidth() - c.getWidth()) / 2, 0));
+                }
+            }
         }
         ScaleView sv = findViewById(R.id.scaleView);
         sv.setChord(now >= 0 ? Backing.tones(b.roots[now], b.kinds[now]) : new boolean[12]);
-        if (b != null && page == PRACTICE && (backingOn || scaleOn)) ui.postDelayed(backingTick, 80);
+        music.chord(b, now);
+        if (b != null && resumed && (backingOn || (page == PRACTICE && scaleOn))) ui.postDelayed(backingTick, 80);
     }
 
     void backingKeyDialog() {
@@ -3180,7 +3203,7 @@ public class MainActivity extends Activity {
 
     /** Zmena akordu v postupe (index -1 = pridať na koniec). */
     void editChord(int index) {
-        int key = prefs.getInt("backKey", 4);
+        int key = prefs.getInt("backKey", 9);
         int[][] options = Backing.diatonic(prefs.getBoolean("backMinor", true));
         List<String> names = new ArrayList<>();
         for (int[] o : options) names.add(Backing.name(Math.floorMod(key + o[0], 12), o[1]));
@@ -3226,7 +3249,12 @@ public class MainActivity extends Activity {
         t.a4 = prefs.getInt("a4", 440);
         long[] lastSeen = {0};
         t.listener = (p, db) -> ui.post(() -> {
-            if (!tunerOn) return;
+            if (!tunerOn || !resumed || engine.tuner != t) return;
+            if (scaleOn) {
+                music.pitch(p != null && db > -55 && Math.abs(p.cents) <= 40 ? p.midi : -1,
+                        SystemClock.elapsedRealtime());
+                return;
+            }
             ((TextView) findViewById(R.id.tunerLevel)).setText(db < -55 ? getString(R.string.signal_silent)
                     : getString(R.string.signal_db, String.format(Locale.ROOT, "%.0f", db)));
             long now = SystemClock.uptimeMillis();
